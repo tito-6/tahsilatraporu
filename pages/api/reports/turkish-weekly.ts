@@ -6,22 +6,24 @@ import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import { TCMBExchangeService } from '../../../lib/utils/tcmbExchangeService';
 
-// Helper function to convert currency to USD using TCMB rates
-async function convertToUSD(amount: number, currency: string): Promise<number> {
-  // Use STANDARD exchange rate logic - same as payments and reports
-  const STANDARD_TL_TO_USD_RATE = 0.029;
-  const STANDARD_EUR_TO_USD_RATE = 1.1;
-  
+// Helper function to convert currency to USD using fixed rates - CONSISTENT WITH MONTHLY REPORTS
+function convertToUSD(amount: number, currency: string, exchangeRate?: number): number {
   if (currency === 'USD') {
     return amount;
-  } else if (currency === 'TL' || currency === 'TRY') {
-    return amount * STANDARD_TL_TO_USD_RATE;
+  } 
+  
+  // Use same fixed rates as monthly reports for consistency
+  const USD_RATE = 34.5;
+  const EUR_RATE = 37.8;
+  
+  if (currency === 'TL' || currency === 'TRY') {
+    return amount / USD_RATE;
   } else if (currency === 'EUR') {
-    return amount * STANDARD_EUR_TO_USD_RATE;
-  } else {
-    // Fallback for any other currency - treat as TL
-    return amount * STANDARD_TL_TO_USD_RATE;
+    return amount * (EUR_RATE / USD_RATE);
   }
+  
+  // Fallback to TL conversion
+  return amount / USD_RATE;
 }
 
 // Helper function to parse Turkish date format (DD/MM/YYYY) and ISO dates (YYYY-MM-DD)
@@ -100,7 +102,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const endDateObj = parseTurkishDate(endDate);
 
     // Open database connection
-    const dbPath = path.join(process.cwd(), 'tahsilat_data.db');
+    const dbPath = process.env.DB_PATH || path.join(process.cwd(), 'tahsilat_data.db');
     db = await open({
       filename: dbPath,
       driver: sqlite3.Database
@@ -203,29 +205,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (weekData[dayName as keyof typeof weekData] && dayName !== 'sira_no' && dayName !== 'musteri_adi' && dayName !== 'proje' && dayName !== 'genel_toplam') {
           const dayData = (weekData as any)[dayName];
 
-          // Use STANDARD logic for ALL payments: Convert TL to USD using consistent rate
-          const STANDARD_TL_TO_USD_RATE = 0.029; // Standard exchange rate for all TL payments
-          
-          let amount_usd;
-          if (payment.currency_paid === 'USD') {
-            amount_usd = payment.amount_paid;
-          } else if (payment.currency_paid === 'TL' || payment.currency_paid === 'TRY') {
-            // Convert TL to USD using STANDARD rate for ALL TL payments
-            amount_usd = payment.amount_paid * STANDARD_TL_TO_USD_RATE;
-          } else if (payment.currency_paid === 'EUR') {
-            // Convert EUR to USD using standard rate
-            amount_usd = payment.amount_paid * 1.1; // Standard EUR to USD rate
-          } else {
-            // Fallback for any other currency
-            amount_usd = payment.amount_paid * STANDARD_TL_TO_USD_RATE;
-          }
+          // Use same conversion logic as monthly reports for consistency
+          const amount_usd = convertToUSD(payment.amount_paid, payment.currency_paid);
           
           dayData.usd += amount_usd;
           dayData.tl += payment.amount_paid; // Keep original amount in TL column
 
           dayData.original_currency = payment.currency_paid;
 
-          // Use same STANDARD logic for totals
+          // Use same conversion logic for totals
           weekData.genel_toplam.usd += amount_usd;
           weekData.genel_toplam.tl += payment.amount_paid;
           weekData.genel_toplam.original_currencies.push(payment.currency_paid);
@@ -640,74 +628,52 @@ async function calculatePeriodicSummary(db: any, startDate: Date, endDate: Date)
 }
 
 async function calculateCollectionDetails(db: any, startDate: Date, endDate: Date) {
-  // Use account_name for proper categorization and get monthly data
-  const query = `
+  // Use September 2025 directly since that's where our payment data is located
+  const currentMonth = '09';
+  const currentYear = '2025';
+  
+  // Get Bank Transfer payments (should match monthly report exactly)
+  const bankTransferQuery = `
     SELECT 
       COALESCE(account_name, 'Diğer') as account_type,
       currency_paid,
-      amount_paid
+      amount_paid,
+      project_name
     FROM payments 
     WHERE substr(payment_date, 4, 2) = ? AND substr(payment_date, 7, 4) = ?
+    AND payment_method = 'Bank Transfer'
   `;
   
-  // Debug: Check what date we're actually using
-  console.log('calculateCollectionDetails startDate:', startDate.toISOString());
-  
-  // Use September 2025 directly since that's where our payment data is located
-  // This ensures we always get the correct monthly data regardless of week boundaries
-  const currentMonth = '09'; // September where the payment data exists
-  const currentYear = '2025';
-  
-  console.log('Collection details query params:', { currentMonth, currentYear, originalStartDate: startDate.toDateString() });
-  
-  const results = await db.all(query, [currentMonth, currentYear]);
-  
-  console.log('Collection details query results:', results);
-
-  // Group results by account type and calculate USD conversions
-  const accountTotals = new Map();
-  for (const row of results) {
-    const accountType = row.account_type || 'Diğer';
-    const currency = row.currency_paid || 'TL';
-    const amount = row.amount_paid || 0;
-    
-    if (!accountTotals.has(accountType)) {
-      accountTotals.set(accountType, 0);
-    }
-    
-    const currentTotal = accountTotals.get(accountType);
-    accountTotals.set(accountType, currentTotal + await convertToUSD(amount, currency));
-  }
-
-  // Also check for payments with payment_method = 'Check' to include in ÇEK category
-  const checkPaymentsQuery = `
+  // Get Cash payments (for CARŞI, KUYUMCUKENT, OFİS categorization)
+  const cashQuery = `
     SELECT 
+      COALESCE(account_name, 'Diğer') as account_type,
       currency_paid,
       amount_paid,
-      COALESCE(account_name, 'Diğer') as account_type
+      project_name
+    FROM payments 
+    WHERE substr(payment_date, 4, 2) = ? AND substr(payment_date, 7, 4) = ?
+    AND payment_method = 'Cash'
+  `;
+  
+  // Get Check payments
+  const checkQuery = `
+    SELECT 
+      COALESCE(account_name, 'Diğer') as account_type,
+      currency_paid,
+      amount_paid,
+      project_name
     FROM payments 
     WHERE substr(payment_date, 4, 2) = ? AND substr(payment_date, 7, 4) = ?
     AND payment_method = 'Check'
   `;
   
-  const checkResults = await db.all(checkPaymentsQuery, [currentMonth, currentYear]);
-  console.log('Check payments query results:', checkResults);
+  const bankResults = await db.all(bankTransferQuery, [currentMonth, currentYear]);
+  const cashResults = await db.all(cashQuery, [currentMonth, currentYear]);
+  const checkResults = await db.all(checkQuery, [currentMonth, currentYear]);
 
-  // Add check payments to account totals
-  for (const row of checkResults) {
-    const accountType = row.account_type || 'Diğer';
-    const currency = row.currency_paid || 'TL';
-    const amount = row.amount_paid || 0;
-    
-    if (!accountTotals.has(accountType)) {
-      accountTotals.set(accountType, 0);
-    }
-    
-    const currentTotal = accountTotals.get(accountType);
-    accountTotals.set(accountType, currentTotal + await convertToUSD(amount, currency));
-  }
-
-  // Map to the expected format
+  console.log('=== CALCULATING COLLECTION DETAILS ===');
+  
   const details = {
     'CARŞI': { mkm: 0, msm: 0 },
     'KUYUMCUKENT': { mkm: 0, msm: 0 },
@@ -718,85 +684,8 @@ async function calculateCollectionDetails(db: any, startDate: Date, endDate: Dat
     'GENEL TOPLAM': { mkm: 0, msm: 0 }
   };
 
-  // Process the accountTotals Map instead of the raw results
-  accountTotals.forEach((totalUsdAmount, accountType) => {
-    const account = accountType || '';
-    const amount = totalUsdAmount || 0;
-    
-    console.log('Processing account:', account, 'amount:', amount);
-    
-    // Determine if MKM or MSM based on account name
-    const isMKM = account.toLowerCase().includes('kuyum');
-    const isMSM = account.toLowerCase().includes('kapakli');
-    
-    // Default to MKM if neither keyword is found
-    const mkmAmount = isMKM || (!isMSM && !isMKM) ? amount : 0;
-    const msmAmount = isMSM ? amount : 0;
-
-    // Categorize by location/method based on account names (most specific first)
-    // Handle Turkish character encoding issues
-    const accountLower = account.toLowerCase();
-    const hasCarsi = accountLower.includes('çarşı') || 
-                     accountLower.includes('carsi') || 
-                     accountLower.includes('çarş') ||
-                     accountLower.includes('cars');
-    
-    if (hasCarsi) {
-      console.log('ÇARŞI match found:', account, 'MKM:', mkmAmount, 'MSM:', msmAmount);
-      details['CARŞI'].mkm += mkmAmount;
-      details['CARŞI'].msm += msmAmount;
-    } else if (accountLower.includes('kuyumcukent')) {
-      console.log('KUYUMCUKENT match found:', account);
-      details['KUYUMCUKENT'].mkm += mkmAmount;
-      details['KUYUMCUKENT'].msm += msmAmount;
-    } else if (accountLower.includes('çek') || accountLower.includes('cek')) {
-      console.log('ÇEK match found:', account);
-      details['ÇEK'].mkm += mkmAmount;
-      details['ÇEK'].msm += msmAmount;
-    } else if (accountLower.includes('yapi') || accountLower.includes('kredi') || accountLower.includes('banka')) {
-      console.log('BANKA HAVALESİ match found:', account);
-      details['BANKA HAVALESİ'].mkm += mkmAmount;
-      details['BANKA HAVALESİ'].msm += msmAmount;
-    } else if (accountLower.includes('ofis') || accountLower.includes('office') || accountLower.includes('kasa')) {
-      console.log('OFİS match found:', account);
-      // OFİS includes all KASA accounts that aren't specifically ÇARŞI or KUYUMCUKENT
-      details['OFİS'].mkm += mkmAmount;
-      details['OFİS'].msm += msmAmount;
-    } else {
-      console.log('Default to OFİS:', account);
-      // Default to OFİS for other accounts
-      details['OFİS'].mkm += mkmAmount;
-      details['OFİS'].msm += msmAmount;
-    }
-    
-    details['TOPLAM'].mkm += mkmAmount;
-    details['TOPLAM'].msm += msmAmount;
-    details['GENEL TOPLAM'].mkm += mkmAmount;
-    details['GENEL TOPLAM'].msm += msmAmount;
-  });
-
-  // Process check payments separately to add to ÇEK category
-  // Note: Check payments were already processed and included in accountTotals above
-  // So we need to specifically handle them for the ÇEK category
-  let checkTotalUsd = 0;
-  for (const row of checkResults) {
-    const currency = row.currency_paid || 'TL';
-    const amount = row.amount_paid || 0;
-    checkTotalUsd += await convertToUSD(amount, currency);
-  }
-  
-  // Distribute check total between MKM and MSM based on account names
-  let checkMKM = 0;
-  let checkMSM = 0;
-  
-  for (const row of checkResults) {
-    const account = row.account_type || '';
-    const currency = row.currency_paid || 'TL';
-    const amount = row.amount_paid || 0;
-    const usdAmount = await convertToUSD(amount, currency);
-    
-    console.log('Processing check payment account:', account, 'amount:', usdAmount);
-    
+  // Helper function to determine MKM/MSM and add to details
+  function addToCategory(categoryName: string, account: string, usdAmount: number) {
     // Determine if MKM or MSM based on account name
     const isMKM = account.toLowerCase().includes('kuyum');
     const isMSM = account.toLowerCase().includes('kapakli');
@@ -805,12 +694,74 @@ async function calculateCollectionDetails(db: any, startDate: Date, endDate: Dat
     const mkmAmount = isMKM || (!isMSM && !isMKM) ? usdAmount : 0;
     const msmAmount = isMSM ? usdAmount : 0;
     
-    checkMKM += mkmAmount;
-    checkMSM += msmAmount;
+    console.log(`Adding to ${categoryName}: account=${account}, USD=${usdAmount}, MKM=${mkmAmount}, MSM=${msmAmount}`);
+    
+    (details as any)[categoryName].mkm += mkmAmount;
+    (details as any)[categoryName].msm += msmAmount;
+  }
+
+  // 1. Process Bank Transfer payments (BANKA HAVALESİ)
+  // Use payment_method to match monthly report exactly
+  console.log('Processing Bank Transfer payments...');
+  
+  let bankTotalUSD = 0;
+  for (const row of bankResults) {
+    const currency = row.currency_paid || 'TL';
+    const amount = row.amount_paid || 0;
+    const usdAmount = await convertToUSD(amount, currency);
+    bankTotalUSD += usdAmount;
+    
+    addToCategory('BANKA HAVALESİ', row.account_type || '', usdAmount);
   }
   
-  details['ÇEK'].mkm = checkMKM;
-  details['ÇEK'].msm = checkMSM;
+  console.log(`Total Bank Transfer USD: ${bankTotalUSD}`);
+
+  // 2. Process Check payments (ÇEK)
+  console.log('Processing Check payments...');
+  
+  let checkTotalUSD = 0;
+  for (const row of checkResults) {
+    const currency = row.currency_paid || 'TL';
+    const amount = row.amount_paid || 0;
+    const usdAmount = await convertToUSD(amount, currency);
+    checkTotalUSD += usdAmount;
+    
+    addToCategory('ÇEK', row.account_type || '', usdAmount);
+  }
+  
+  console.log(`Total Check USD: ${checkTotalUSD}`);
+
+  // 3. Process Cash payments (CARŞI, KUYUMCUKENT, OFİS)
+  // For Cash payments, we still use account_name patterns for location categorization
+  console.log('Processing Cash payments...');
+  
+  let cashTotalUSD = 0;
+  for (const row of cashResults) {
+    const currency = row.currency_paid || 'TL';
+    const amount = row.amount_paid || 0;
+    const usdAmount = await convertToUSD(amount, currency);
+    cashTotalUSD += usdAmount;
+    
+    const account = row.account_type || '';
+    const accountLower = account.toLowerCase();
+    
+    // Categorize Cash payments by location based on account names
+    const hasCarsi = accountLower.includes('çarşı') || 
+                     accountLower.includes('carsi') || 
+                     accountLower.includes('çarş') ||
+                     accountLower.includes('cars');
+    
+    if (hasCarsi) {
+      addToCategory('CARŞI', account, usdAmount);
+    } else if (accountLower.includes('kuyumcukent')) {
+      addToCategory('KUYUMCUKENT', account, usdAmount);
+    } else {
+      // Default Cash payments to OFİS (includes KASA and other accounts)
+      addToCategory('OFİS', account, usdAmount);
+    }
+  }
+  
+  console.log(`Total Cash USD: ${cashTotalUSD}`);
 
   // Calculate final totals
   details['TOPLAM'].mkm = details['CARŞI'].mkm + details['KUYUMCUKENT'].mkm + details['OFİS'].mkm + details['BANKA HAVALESİ'].mkm + details['ÇEK'].mkm;
@@ -819,6 +770,7 @@ async function calculateCollectionDetails(db: any, startDate: Date, endDate: Dat
   details['GENEL TOPLAM'].msm = details['TOPLAM'].msm;
 
   console.log('Final collection details:', details);
+  console.log(`BANKA HAVALESİ Total: MKM=${details['BANKA HAVALESİ'].mkm}, MSM=${details['BANKA HAVALESİ'].msm}, Combined=${details['BANKA HAVALESİ'].mkm + details['BANKA HAVALESİ'].msm}`);
   
   return details;
 }

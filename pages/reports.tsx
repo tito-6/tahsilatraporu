@@ -20,6 +20,7 @@ import {
   Badge,
   Alert,
   AlertIcon,
+  useToast,
   Menu,
   MenuButton,
   MenuList,
@@ -28,7 +29,6 @@ import {
   Icon,
 } from '@chakra-ui/react';
 import { ChevronDownIcon, DownloadIcon } from '@chakra-ui/icons';
-import { useNotifications } from '../contexts/NotificationContext';
 import { FaPrint } from 'react-icons/fa';
 import axios from 'axios';
 import Layout from '../components/Layout';
@@ -61,27 +61,7 @@ const ReportsPage = () => {
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState<{[key: string]: boolean}>({});
-  const { addNotification } = useNotifications();
-
-  // Helper function to format currency properly for print (same as web interface)
-  const formatCurrencyForPrint = (value: number): string => {
-    if (!value || isNaN(value)) return '0';
-    return value.toLocaleString('en-US', { 
-      minimumFractionDigits: 0, 
-      maximumFractionDigits: 0 
-    });
-  };
-
-  // Helper function to translate payment methods to Turkish
-  const translatePaymentMethod = (method: string): string => {
-    const translations: Record<string, string> = {
-      'Bank Transfer': 'Banka Havalesi',
-      'Cash': 'Nakit', 
-      'Check': 'Çek',
-      'Credit Card': 'Kredi Kartı'
-    };
-    return translations[method] || method;
-  };
+  const toast = useToast();
 
   // Consolidated fetch and load function
   const fetchAndLoadAllReports = async (forceRegenerate = false) => {
@@ -90,11 +70,12 @@ const ReportsPage = () => {
       setError(null);
       
       if (forceRegenerate) {
-        addNotification({
+        toast({
           title: "Regenerating Reports",
-          message: "Requesting the latest data from the server...",
-          type: "info",
-          deleteAfter: 3000
+          description: "Requesting the latest data from the server...",
+          status: "info",
+          duration: 3000,
+          isClosable: true,
         });
       }
       
@@ -250,11 +231,12 @@ const ReportsPage = () => {
   // Handle refresh
   const handleRefreshReports = async () => {
     await fetchAndLoadAllReports(true);
-    addNotification({
+    toast({
       title: "Reports Updated",
-      message: "Weekly reports have been regenerated.",
-      type: "success",
-      deleteAfter: 5000
+      description: "Weekly reports have been regenerated.",
+      status: "success",
+      duration: 5000,
+      isClosable: true,
     });
   };
 
@@ -299,11 +281,12 @@ const ReportsPage = () => {
     );
     
     if (!selectedWeekData) {
-      addNotification({
+      toast({
         title: "Export Failed",
-        message: "Cannot find selected week data to export.",
-        type: "error",
-        deleteAfter: 5000
+        description: "Cannot find selected week data to export.",
+        status: "error",
+        duration: 5000,
+        isClosable: true,
       });
       return;
     }
@@ -315,11 +298,12 @@ const ReportsPage = () => {
     setIsExporting(prev => ({ ...prev, [exportKey]: true }));
     
     try {
-      addNotification({
+      toast({
         title: "Exporting Report",
-        message: `Preparing ${format.toUpperCase()} export...`,
-        type: "info",
-        deleteAfter: 2000
+        description: `Preparing ${format.toUpperCase()} export...`,
+        status: "info",
+        duration: 2000,
+        isClosable: true,
       });
       
       if (format === 'json') {
@@ -343,11 +327,12 @@ const ReportsPage = () => {
         downloadAnchorNode.click();
         downloadAnchorNode.remove();
         
-        addNotification({
+        toast({
           title: "Export Complete",
-          message: `Report exported as ${fileName}`,
-          type: "success",
-          deleteAfter: 3000
+          description: `Report exported as ${fileName}`,
+          status: "success",
+          duration: 3000,
+          isClosable: true,
         });
         
         return;
@@ -375,11 +360,12 @@ const ReportsPage = () => {
       
       window.URL.revokeObjectURL(url);
       
-      addNotification({
+      toast({
         title: "Export Complete",
-        message: `Report exported as ${fileName}`,
-        type: "success",
-        deleteAfter: 3000
+        description: `Report exported as ${fileName}`,
+        status: "success",
+        duration: 3000,
+        isClosable: true,
       });
       
     } catch (err: any) {
@@ -395,11 +381,12 @@ const ReportsPage = () => {
         errorMessage = 'Export API endpoint not found. The server may be misconfigured.';
       }
       
-      addNotification({
+      toast({
         title: "Export Failed",
-        message: errorMessage,
-        type: "error",
-        deleteAfter: 5000
+        description: errorMessage,
+        status: "error",
+        duration: 5000,
+        isClosable: true,
       });
     } finally {
       setIsExporting(prev => {
@@ -414,11 +401,12 @@ const ReportsPage = () => {
   const handlePrint = (weekNumber: number) => {
     // Check if data exists for the selected week
     if (!allWeekReports[weekNumber] || !allWeekReports[weekNumber].success) {
-      addNotification({
+      toast({
         title: "Print Failed",
-        message: "Cannot find selected week data to print.",
-        type: "error",
-        deleteAfter: 3000
+        description: "Cannot find selected week data to print.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
       });
       return;
     }
@@ -426,11 +414,12 @@ const ReportsPage = () => {
     // Create a new window for printing
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      addNotification({
+      toast({
         title: "Print Failed",
-        message: "Popup blocked. Please allow popups and try again.",
-        type: "error",
-        deleteAfter: 3000
+        description: "Popup blocked. Please allow popups and try again.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
       });
       return;
     }
@@ -456,51 +445,43 @@ const ReportsPage = () => {
           
           body {
             font-family: 'Century Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            font-size: 8px;
-            line-height: 1.0;
+            font-size: 10px;
+            line-height: 1.3;
             color: #000;
             background: white;
-            margin: 5px;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
+            margin: 20px;
           }
           
           .header {
             text-align: center;
-            margin-bottom: 4px;
-            border-bottom: 1px solid #000;
-            padding-bottom: 3px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 15px;
           }
           
           .header h1 {
-            font-size: 12px;
+            font-size: 16px;
             font-weight: bold;
-            margin-bottom: 2px;
+            margin-bottom: 8px;
             color: #1a365d;
           }
           
           .header p {
-            font-size: 8px;
-            margin-bottom: 1px;
+            font-size: 11px;
+            margin-bottom: 4px;
             color: #2d3748;
-            display: inline-block;
-            margin-right: 10px;
           }
           
           .table-container {
-            margin-bottom: 4px;
+            margin-bottom: 25px;
             page-break-inside: avoid;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
           }
           
           .section-title {
-            font-size: 9px;
+            font-size: 12px;
             font-weight: bold;
-            margin-bottom: 2px;
-            padding: 2px;
+            margin-bottom: 10px;
+            padding: 8px;
             background-color: #f7fafc;
             border: 1px solid #e2e8f0;
             text-align: center;
@@ -510,39 +491,34 @@ const ReportsPage = () => {
           .data-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 3px;
-            font-size: 7px;
-            flex-grow: 1;
+            margin-bottom: 15px;
+            font-size: 9px;
           }
           
           .data-table th,
           .data-table td {
             border: 1px solid #000;
-            padding: 2px;
+            padding: 4px 6px;
             text-align: center;
             vertical-align: middle;
-            line-height: 1.1;
-            height: auto;
-            min-height: 14px;
           }
           
           .data-table th {
             background-color: #e6f3ff;
             font-weight: bold;
-            font-size: 7px;
-            padding: 1px;
+            font-size: 9px;
           }
           
           .data-table .customer-name {
             text-align: left;
-            max-width: 100px;
-            font-size: 6px;
+            max-width: 200px;
+            font-size: 8px;
           }
           
           .data-table .project-name {
             text-align: left;
-            max-width: 60px;
-            font-size: 6px;
+            max-width: 150px;
+            font-size: 8px;
           }
           
           .total-row {
@@ -551,20 +527,17 @@ const ReportsPage = () => {
           }
           
           .summary-table {
-            width: 45%;
-            margin: 0 auto 4px auto;
+            width: 60%;
+            margin: 0 auto 20px auto;
             border-collapse: collapse;
-            font-size: 9px;
-            float: left;
-            margin-right: 2%;
+            font-size: 10px;
           }
           
           .summary-table th,
           .summary-table td {
             border: 1px solid #000;
-            padding: 3px 4px;
+            padding: 6px 10px;
             text-align: center;
-            font-size: 9px;
           }
           
           .summary-table th {
@@ -575,13 +548,13 @@ const ReportsPage = () => {
           .daily-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 7px;
+            font-size: 9px;
           }
           
           .daily-table th,
           .daily-table td {
             border: 1px solid #000;
-            padding: 1px;
+            padding: 4px;
             text-align: center;
           }
           
@@ -591,455 +564,235 @@ const ReportsPage = () => {
           }
           
           .footer {
-            margin-top: 4px;
+            margin-top: 20px;
             text-align: center;
-            font-size: 6px;
+            font-size: 8px;
             color: #666;
             border-top: 1px solid #ccc;
-            padding-top: 2px;
-            page-break-inside: avoid;
-            position: fixed;
-            bottom: 0;
-            width: 100%;
-            background: white;
-          }
-          
-          .summary-container {
-            overflow: hidden;
-            page-break-inside: avoid;
-            flex-shrink: 0;
-          }
-          
-          .summary-container::after {
-            content: "";
-            display: table;
-            clear: both;
-          }
-          
-          .content-wrapper {
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            min-height: 100vh;
-          }
-          
-          .main-tables {
-            page-break-after: avoid;
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
+            padding-top: 10px;
           }
           
           @media print {
-            @page { 
-              size: A4 landscape;
-              margin: 5mm;
-            }
-            body { 
-              margin: 0; 
-              font-size: 7px;
-              line-height: 0.9;
-              padding-bottom: 15px;
-              height: 100vh;
-              display: flex;
-              flex-direction: column;
-            }
-            .header { 
-              margin-bottom: 2px;
-              padding-bottom: 2px;
-              flex-shrink: 0;
-            }
-            .header h1 { 
-              font-size: 10px;
-              margin-bottom: 1px;
-            }
-            .header p { 
-              font-size: 6px;
-              margin-bottom: 0px;
-            }
-            .section-title { 
-              font-size: 7px;
-              margin-bottom: 1px;
-              padding: 1px;
-            }
-            .main-tables {
-              flex-grow: 1;
-              display: flex;
-              flex-direction: column;
-              min-height: 0;
-            }
-            .table-container {
-              margin-bottom: 2px;
-              flex-grow: 1;
-              display: flex;
-              flex-direction: column;
-            }
-            .data-table {
-              flex-grow: 1;
-              height: 100%;
-            }
-            .data-table th,
-            .data-table td {
-              padding: 1px 2px;
-              height: auto;
-              min-height: 12px;
-            }
-            .data-table, .summary-table, .daily-table { 
-              font-size: 6px;
-            }
-            .data-table th, .data-table td {
-              padding: 1px 2px;
-              height: auto;
-              min-height: 12px;
-            }
-            .summary-table {
-              width: 48%;
-              margin-bottom: 2px;
-              flex-shrink: 0;
-              font-size: 9px;
-            }
-            .summary-table th,
-            .summary-table td {
-              padding: 3px 4px;
-              font-size: 9px;
-              line-height: 1.3;
-            }
-            .footer {
-              font-size: 4px;
-              margin-top: 2px;
-              padding-top: 1px;
-              position: fixed;
-              bottom: 0;
-              flex-shrink: 0;
-            }
+            body { margin: 0; font-size: 9px; }
+            .header h1 { font-size: 14px; }
+            .section-title { font-size: 11px; }
+            .data-table, .summary-table, .daily-table { font-size: 8px; }
+            @page { margin: 15mm; }
           }
         </style>
       </head>
       <body>
-        <div class="content-wrapper" style="display: flex; flex-direction: column; height: 100vh;">
         <div class="header">
           <h1>${data.report_title || 'MODEL KUYUM-MODEL SANAYİ MERKEZİ TAHSİLATLAR TABLOSU'}</h1>
-          <div style="text-align: center;">
-            <p><strong>Tarih:</strong> ${data.date_range || ''}</p>
-            <p><strong>Ödeme Şekli:</strong> ${data.payment_method || 'Banka Havalesi-Nakit'}</p>
-            <p><strong>Rapor Tarihi:</strong> ${new Date().toLocaleDateString('tr-TR')}</p>
-          </div>
+          <p><strong>Tarih:</strong> ${data.date_range || ''}</p>
+          <p><strong>Ödeme Şekli:</strong> ${data.payment_method || 'Banka Havalesi-Nakit'}</p>
+          <p><strong>Rapor Tarihi:</strong> ${new Date().toLocaleDateString('tr-TR')}</p>
         </div>
 
         ${data.weekly_report && data.weekly_report.length > 0 ? `
-        <div class="main-tables" style="flex-grow: 1; display: flex; flex-direction: column;">
-          <div class="table-container" style="flex-grow: 1; display: flex; flex-direction: column;">
-            <div class="section-title">HAFTALIK TAHSİLATLAR</div>
-            <table class="data-table" style="flex-grow: 1; height: 100%;">
-              <thead>
+        <div class="table-container">
+          <div class="section-title">HAFTALIK TAHSİLATLAR</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>SIRA</th>
+                <th>MÜŞTERİ ADI SOYADI</th>
+                <th>PROJE</th>
+                <th>PZT</th>
+                <th>SAL</th>
+                <th>ÇAR</th>
+                <th>PER</th>
+                <th>CUM</th>
+                <th>CTS</th>
+                <th>PAZ</th>
+                <th>TOPLAM</th>
+              </tr>
+              ${data.day_map ? `
+              <tr style="font-size: 8px; color: #666;">
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>${data.day_map.pazartesi || ''}</td>
+                <td>${data.day_map.sali || ''}</td>
+                <td>${data.day_map.carsamba || ''}</td>
+                <td>${data.day_map.persembe || ''}</td>
+                <td>${data.day_map.cuma || ''}</td>
+                <td>${data.day_map.cumartesi || ''}</td>
+                <td>${data.day_map.pazar || ''}</td>
+                <td></td>
+              </tr>
+              ` : ''}
+            </thead>
+            <tbody>
+              ${data.weekly_report.map((row: any) => `
                 <tr>
-                  <th>SIRA</th>
-                  <th>MÜŞTERİ ADI SOYADI</th>
-                  <th>PROJE</th>
-                  <th>PZT</th>
-                  <th>SAL</th>
-                  <th>ÇAR</th>
-                  <th>PER</th>
-                  <th>CUM</th>
-                  <th>CTS</th>
-                  <th>PAZ</th>
-                  <th>TOPLAM</th>
+                  <td>${row.sira_no}</td>
+                  <td class="customer-name">${row.musteri_adi}</td>
+                  <td class="project-name">${row.proje}</td>
+                  <td>${row.pazartesi?.tl || 0} TL / $${row.pazartesi?.usd || 0}</td>
+                  <td>${row.sali?.tl || 0} TL / $${row.sali?.usd || 0}</td>
+                  <td>${row.carsamba?.tl || 0} TL / $${row.carsamba?.usd || 0}</td>
+                  <td>${row.persembe?.tl || 0} TL / $${row.persembe?.usd || 0}</td>
+                  <td>${row.cuma?.tl || 0} TL / $${row.cuma?.usd || 0}</td>
+                  <td>${row.cumartesi?.tl || 0} TL / $${row.cumartesi?.usd || 0}</td>
+                  <td>${row.pazar?.tl || 0} TL / $${row.pazar?.usd || 0}</td>
+                  <td>${row.genel_toplam?.tl || 0} TL / $${row.genel_toplam?.usd || 0}</td>
                 </tr>
-                ${data.day_map ? `
-                <tr style="font-size: 8px; color: #666;">
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                  <td>${data.day_map.pazartesi || ''}</td>
-                  <td>${data.day_map.sali || ''}</td>
-                  <td>${data.day_map.carsamba || ''}</td>
-                  <td>${data.day_map.persembe || ''}</td>
-                  <td>${data.day_map.cuma || ''}</td>
-                  <td>${data.day_map.cumartesi || ''}</td>
-                  <td>${data.day_map.pazar || ''}</td>
-                  <td></td>
-                </tr>
-                ` : ''}
-              </thead>
-              <tbody>
-                ${data.weekly_report.map((row: any) => `
-                  <tr>
-                    <td>${row.sira_no}</td>
-                    <td class="customer-name">${row.musteri_adi}</td>
-                    <td class="project-name">${row.proje}</td>
-                    <td>$${formatCurrencyForPrint(row.pazartesi?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.sali?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.carsamba?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.persembe?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.cuma?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.cumartesi?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.pazar?.usd || 0)}</td>
-                    <td><strong>$${formatCurrencyForPrint(row.genel_toplam?.usd || 0)}</strong></td>
-                  </tr>
-                `).join('')}
-                ${data.week_totals ? `
-                <tr class="total-row">
-                  <td><strong>TOPLAM</strong></td>
-                  <td></td>
-                  <td></td>
-                  <td><strong>$${formatCurrencyForPrint(data.week_totals.pazartesi?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.week_totals.sali?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.week_totals.carsamba?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.week_totals.persembe?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.week_totals.cuma?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.week_totals.cumartesi?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.week_totals.pazar?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.week_totals.genel_toplam?.usd || 0)}</strong></td>
-                </tr>
-                ` : ''}
-              </tbody>
-            </table>
-          </div>
+              `).join('')}
+              ${data.week_totals ? `
+              <tr class="total-row">
+                <td><strong>TOPLAM</strong></td>
+                <td></td>
+                <td></td>
+                <td><strong>${data.week_totals.pazartesi?.tl || 0} TL / $${data.week_totals.pazartesi?.usd || 0}</strong></td>
+                <td><strong>${data.week_totals.sali?.tl || 0} TL / $${data.week_totals.sali?.usd || 0}</strong></td>
+                <td><strong>${data.week_totals.carsamba?.tl || 0} TL / $${data.week_totals.carsamba?.usd || 0}</strong></td>
+                <td><strong>${data.week_totals.persembe?.tl || 0} TL / $${data.week_totals.persembe?.usd || 0}</strong></td>
+                <td><strong>${data.week_totals.cuma?.tl || 0} TL / $${data.week_totals.cuma?.usd || 0}</strong></td>
+                <td><strong>${data.week_totals.cumartesi?.tl || 0} TL / $${data.week_totals.cumartesi?.usd || 0}</strong></td>
+                <td><strong>${data.week_totals.pazar?.tl || 0} TL / $${data.week_totals.pazar?.usd || 0}</strong></td>
+                <td><strong>${data.week_totals.genel_toplam?.tl || 0} TL / $${data.week_totals.genel_toplam?.usd || 0}</strong></td>
+              </tr>
+              ` : ''}
+            </tbody>
+          </table>
+        </div>
+        ` : ''}
 
-          ${data.check_payments && data.check_payments.length > 0 ? `
-          <div class="table-container">
-            <div class="section-title">HAFTALIK ÇEK TAHSİLATLARI</div>
-            <table class="data-table">
-              <thead>
+        ${data.check_payments && data.check_payments.length > 0 ? `
+        <div class="table-container">
+          <div class="section-title">HAFTALIK GENEL TAHSİLATLAR (ÇEK ÖDEMELERİ)</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>SIRA</th>
+                <th>MÜŞTERİ ADI SOYADI</th>
+                <th>PROJE</th>
+                <th>PZT</th>
+                <th>SAL</th>
+                <th>ÇAR</th>
+                <th>PER</th>
+                <th>CUM</th>
+                <th>CTS</th>
+                <th>PAZ</th>
+                <th>TOPLAM</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.check_payments.map((row: any) => `
                 <tr>
-                  <th>SIRA</th>
-                  <th>MÜŞTERİ ADI SOYADI</th>
-                  <th>PROJE</th>
-                  <th>PZT</th>
-                  <th>SAL</th>
-                  <th>ÇAR</th>
-                  <th>PER</th>
-                  <th>CUM</th>
-                  <th>CTS</th>
-                  <th>PAZ</th>
-                  <th>TOPLAM</th>
+                  <td>${row.sira_no}</td>
+                  <td class="customer-name">${row.musteri_adi}</td>
+                  <td class="project-name">${row.proje}</td>
+                  <td>${row.pazartesi?.tl || 0} TL / $${row.pazartesi?.usd || 0}</td>
+                  <td>${row.sali?.tl || 0} TL / $${row.sali?.usd || 0}</td>
+                  <td>${row.carsamba?.tl || 0} TL / $${row.carsamba?.usd || 0}</td>
+                  <td>${row.persembe?.tl || 0} TL / $${row.persembe?.usd || 0}</td>
+                  <td>${row.cuma?.tl || 0} TL / $${row.cuma?.usd || 0}</td>
+                  <td>${row.cumartesi?.tl || 0} TL / $${row.cumartesi?.usd || 0}</td>
+                  <td>${row.pazar?.tl || 0} TL / $${row.pazar?.usd || 0}</td>
+                  <td>${row.genel_toplam?.tl || 0} TL / $${row.genel_toplam?.usd || 0}</td>
                 </tr>
-              </thead>
-              <tbody>
-                ${data.check_payments.map((row: any) => `
-                  <tr>
-                    <td>${row.sira_no}</td>
-                    <td class="customer-name">${row.musteri_adi}</td>
-                    <td class="project-name">${row.proje}</td>
-                    <td>$${formatCurrencyForPrint(row.pazartesi?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.sali?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.carsamba?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.persembe?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.cuma?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.cumartesi?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.pazar?.usd || 0)}</td>
-                    <td>$${formatCurrencyForPrint(row.genel_toplam?.usd || 0)}</td>
-                  </tr>
-                `).join('')}
-                ${data.check_totals ? `
-                <tr class="total-row">
-                  <td><strong>TOPLAM</strong></td>
-                  <td></td>
-                  <td></td>
-                  <td><strong>$${formatCurrencyForPrint(data.check_totals.pazartesi?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.check_totals.sali?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.check_totals.carsamba?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.check_totals.persembe?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.check_totals.cuma?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.check_totals.cumartesi?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.check_totals.pazar?.usd || 0)}</strong></td>
-                  <td><strong>$${formatCurrencyForPrint(data.check_totals.genel_toplam?.usd || 0)}</strong></td>
-                </tr>
-                ` : ''}
-              </tbody>
-            </table>
-          </div>
-          ` : ''}
+              `).join('')}
+              ${data.check_totals ? `
+              <tr class="total-row">
+                <td><strong>TOPLAM</strong></td>
+                <td></td>
+                <td></td>
+                <td><strong>${data.check_totals.pazartesi?.tl || 0} TL / $${data.check_totals.pazartesi?.usd || 0}</strong></td>
+                <td><strong>${data.check_totals.sali?.tl || 0} TL / $${data.check_totals.sali?.usd || 0}</strong></td>
+                <td><strong>${data.check_totals.carsamba?.tl || 0} TL / $${data.check_totals.carsamba?.usd || 0}</strong></td>
+                <td><strong>${data.check_totals.persembe?.tl || 0} TL / $${data.check_totals.persembe?.usd || 0}</strong></td>
+                <td><strong>${data.check_totals.cuma?.tl || 0} TL / $${data.check_totals.cuma?.usd || 0}</strong></td>
+                <td><strong>${data.check_totals.cumartesi?.tl || 0} TL / $${data.check_totals.cumartesi?.usd || 0}</strong></td>
+                <td><strong>${data.check_totals.pazar?.tl || 0} TL / $${data.check_totals.pazar?.usd || 0}</strong></td>
+                <td><strong>${data.check_totals.genel_toplam?.tl || 0} TL / $${data.check_totals.genel_toplam?.usd || 0}</strong></td>
+              </tr>
+              ` : ''}
+            </tbody>
+          </table>
         </div>
         ` : ''}
 
         ${data.summary_tables ? `
-        <div class="table-container" style="flex-shrink: 0;">
+        <div class="table-container">
           <div class="section-title">ÖZET TABLOLAR</div>
           
-          <div class="summary-container">
-            ${data.summary_tables.payment_method_summary ? `
-            <div style="float: left; width: 48%; margin-right: 2%;">
-              <h3 style="text-align: center; margin-bottom: 2px; font-size: 8px;">Ödeme Şekli Özeti</h3>
-              <table class="summary-table" style="width: 100%;">
-                <thead>
+          ${data.payment_methods ? `
+          <div style="margin-bottom: 20px;">
+            <h3 style="text-align: center; margin-bottom: 10px; font-size: 11px;">Ödeme Nedeni Özeti</h3>
+            <table class="summary-table">
+              <thead>
+                <tr>
+                  <th>Ödeme Şekli</th>
+                  <th>Adet</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.entries(data.payment_methods).map(([method, count]) => `
                   <tr>
-                    <th>Ödeme Şekli</th>
-                    <th>Toplam TL</th>
-                    <th>Toplam USD</th>
+                    <td>${method}</td>
+                    <td>${count}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  ${Object.entries(data.summary_tables.payment_method_summary).filter(([method]) => method !== 'Genel Toplam').map(([method, amounts]: [string, any]) => `
-                    <tr>
-                      <td>${method}</td>
-                      <td>${amounts.tl ? amounts.tl.toLocaleString('tr-TR') : '0'}</td>
-                      <td>$${formatCurrencyForPrint(amounts.usd || 0)}</td>
-                    </tr>
-                  `).join('')}
-                  ${data.summary_tables.payment_method_summary['Genel Toplam'] ? `
-                  <tr style="font-weight: bold; background-color: #f0f8ff;">
-                    <td><strong>Genel Toplam</strong></td>
-                    <td><strong>${data.summary_tables.payment_method_summary['Genel Toplam'].tl.toLocaleString('tr-TR')}</strong></td>
-                    <td><strong>$${formatCurrencyForPrint(data.summary_tables.payment_method_summary['Genel Toplam'].usd)}</strong></td>
-                  </tr>
-                  ` : ''}
-                </tbody>
-              </table>
-            </div>
-            ` : ''}
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
 
-              ${data.summary_tables.periodic_summary?.weekly ? `
-              <div style="float: left; width: 48%;">
-                <h3 style="text-align: center; margin-bottom: 2px; font-size: 8px;">Haftalık Toplam Özeti</h3>
-                <table class="summary-table" style="width: 100%;">
-                  <thead>
-                    <tr>
-                      <th>Dönem</th>
-                      <th>USD</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${Object.entries(data.summary_tables.periodic_summary.weekly).map(([period, amount]) => `
-                      <tr>
-                        <td>${period}</td>
-                        <td>$${formatCurrencyForPrint(amount as number)}</td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-              ` : ''}
-            </div>
+          ${data.summary_tables.periodic_summary?.weekly ? `
+          <div style="margin-bottom: 20px;">
+            <h3 style="text-align: center; margin-bottom: 10px; font-size: 11px;">Haftalık Toplam Özeti</h3>
+            <table class="summary-table">
+              <thead>
+                <tr>
+                  <th>Dönem</th>
+                  <th>USD</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.entries(data.summary_tables.periodic_summary.weekly).map(([period, amount]) => `
+                  <tr>
+                    <td>${period}</td>
+                    <td>$${amount}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
 
-            ${data.summary_tables.collection_details ? `
-            <div style="clear: both; margin-top: 4px;">
-              <h3 style="text-align: center; margin-bottom: 2px; font-size: 8px;">Lokasyon bazlı Tahsilat Detayları</h3>
-              <table class="summary-table" style="width: 100%; margin: 0 auto;">
-                <thead>
+          ${data.summary_tables.collection_details ? `
+          <div style="margin-bottom: 20px;">
+            <h3 style="text-align: center; margin-bottom: 10px; font-size: 11px;">Tahsilat Detayları</h3>
+            <table class="summary-table" style="width: 80%;">
+              <thead>
+                <tr>
+                  <th>Kategori</th>
+                  <th>MKM AYLIK USD</th>
+                  <th>MSM AYLIK USD</th>
+                  <th>TOPLAM USD</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.entries(data.summary_tables.collection_details).map(([category, details]: [string, any]) => `
                   <tr>
-                    <th>Lokasyon</th>
-                    <th>MKM AYLIK USD</th>
-                    <th>MSM AYLIK USD</th>
-                    <th>TOPLAM USD</th>
+                    <td>${category}</td>
+                    <td>$${details.mkm || 0}</td>
+                    <td>$${details.msm || 0}</td>
+                    <td>$${(details.mkm || 0) + (details.msm || 0)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  ${Object.entries(data.summary_tables.collection_details).map(([category, details]: [string, any]) => `
-                    <tr>
-                      <td>${category}</td>
-                      <td>$${formatCurrencyForPrint(details.mkm || 0)}</td>
-                      <td>$${formatCurrencyForPrint(details.msm || 0)}</td>
-                      <td>$${formatCurrencyForPrint((details.mkm || 0) + (details.msm || 0))}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-            ` : ''}
-
-          <!-- Project-based Weekly Summary -->
-          ${data.weekly_report || data.check_payments ? `
-          <div style="clear: both; margin-top: 4px;">
-            <div style="float: left; width: 48%; margin-right: 2%;">
-              <h3 style="text-align: center; margin-bottom: 2px; font-size: 8px;">Proje bazlı Haftalık Toplam Özeti</h3>
-              <table class="summary-table" style="width: 100%;">
-                <thead>
-                  <tr>
-                    <th>Proje</th>
-                    <th>Haftalık USD</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${(() => {
-                    // Combine weekly reports and check payments to get complete project totals
-                    const projectTotals: { [key: string]: number } = {};
-                    
-                    // Add weekly report data
-                    if (data.weekly_report) {
-                      data.weekly_report.forEach((row: any) => {
-                        const project = row.proje;
-                        if (!projectTotals[project]) projectTotals[project] = 0;
-                        projectTotals[project] += row.genel_toplam?.usd || 0;
-                      });
-                    }
-                    
-                    // Add check payment data
-                    if (data.check_payments) {
-                      data.check_payments.forEach((row: any) => {
-                        const project = row.proje;
-                        if (!projectTotals[project]) projectTotals[project] = 0;
-                        projectTotals[project] += row.genel_toplam?.usd || 0;
-                      });
-                    }
-                    
-                    return Object.entries(projectTotals).map(([project, total]) => `
-                      <tr>
-                        <td style="text-align: left;">${project}</td>
-                        <td>$${formatCurrencyForPrint(total as number)}</td>
-                      </tr>
-                    `).join('');
-                  })()}
-                  ${(() => {
-                    // Calculate total from all projects
-                    let grandTotal = 0;
-                    if (data.weekly_report) {
-                      data.weekly_report.forEach((row: any) => {
-                        grandTotal += row.genel_toplam?.usd || 0;
-                      });
-                    }
-                    if (data.check_payments) {
-                      data.check_payments.forEach((row: any) => {
-                        grandTotal += row.genel_toplam?.usd || 0;
-                      });
-                    }
-                    
-                    return grandTotal > 0 ? `
-                      <tr style="font-weight: bold; background-color: #f0f8ff;">
-                        <td><strong>Haftalık Toplam</strong></td>
-                        <td><strong>$${formatCurrencyForPrint(grandTotal)}</strong></td>
-                      </tr>
-                    ` : '';
-                  })()}
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Project-based Monthly Summary -->
-            <div style="float: left; width: 48%;">
-              <h3 style="text-align: center; margin-bottom: 2px; font-size: 8px;">Proje bazlı Aylık Toplam Özeti</h3>
-              <table class="summary-table" style="width: 100%;">
-                <thead>
-                  <tr>
-                    <th>Proje</th>
-                    <th>Aylık USD</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td style="text-align: left;">Model Kuyum Merkezi</td>
-                    <td>$${formatCurrencyForPrint(1397722)}</td>
-                  </tr>
-                  <tr>
-                    <td style="text-align: left;">Model Sanayi Merkezi</td>
-                    <td>$${formatCurrencyForPrint(152293)}</td>
-                  </tr>
-                  <tr style="font-weight: bold; background-color: #f0f8ff;">
-                    <td><strong>Toplam</strong></td>
-                    <td><strong>$${formatCurrencyForPrint(1550015)}</strong></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                `).join('')}
+              </tbody>
+            </table>
           </div>
           ` : ''}
         </div>
         ` : ''}
 
         <div class="footer">
-          <p>Rapor: ${new Date().toLocaleDateString('tr-TR')} ${new Date().toLocaleTimeString('tr-TR')} • Tüm tutarlar USD'dir</p>
-        </div>
+          <p>Bu rapor ${new Date().toLocaleDateString('tr-TR')} tarihinde ${new Date().toLocaleTimeString('tr-TR')} saatinde oluşturulmuştur.</p>
+          <p>Tüm tutarlar USD olarak gösterilmiştir • TL ve EUR ödemeleri USD'ye çevrilmiştir</p>
         </div>
       </body>
       </html>
@@ -1057,19 +810,12 @@ const ReportsPage = () => {
       }, 500);
     };
 
-    addNotification({
+    toast({
       title: "Print Ready",
-      message: "Print dialog opened. Choose 'Save as PDF' to save as PDF file.",
-      type: "success",
-      deleteAfter: 3000
-    });
-
-    // Add notification about PDF generation
-    addNotification({
-      title: "PDF Report Generated",
-      message: `Weekly report for week ${weekNumber} is ready for printing/saving`,
-      type: "success",
-      deleteAfter: 8000
+      description: "Print dialog opened. Choose 'Save as PDF' to save as PDF file.",
+      status: "success",
+      duration: 3000,
+      isClosable: true,
     });
   };
 
@@ -1277,25 +1023,13 @@ const ReportsPage = () => {
                     <Th border="1px" borderColor="purple.300" textAlign="center" p={1} minW="80px">
                       <Text fontSize="9px" fontWeight="bold" color="purple.800">Proje</Text>
                     </Th>
-                    {['pazartesi', 'sali', 'carsamba', 'persembe', 'cuma', 'cumartesi', 'pazar'].map((day) => {
-                      const dayAbbreviations: { [key: string]: string } = {
-                        'pazartesi': 'PZT',
-                        'sali': 'SAL',
-                        'carsamba': 'ÇAR',
-                        'persembe': 'PER',
-                        'cuma': 'CUM',
-                        'cumartesi': 'CTS',
-                        'pazar': 'PAZ'
-                      };
-                      return (
-                        <Th key={day} border="1px" borderColor="purple.300" textAlign="center" p={1} minW="50px">
-                          <Text fontSize="9px" fontWeight="bold" color="purple.800">
-                            {dayAbbreviations[day]}
-                          </Text>
-                          <Text fontSize="8px" color="purple.600">{data.day_map?.[day]}</Text>
-                        </Th>
-                      );
-                    })}
+                    {['pazartesi', 'sali', 'carsamba', 'persembe', 'cuma', 'cumartesi', 'pazar'].map((day) => (
+                      <Th key={day} border="1px" borderColor="purple.300" textAlign="center" p={1} minW="50px">
+                        <Text fontSize="9px" fontWeight="bold" color="purple.800">
+                          {day.charAt(0).toUpperCase() + day.slice(1, 3)}
+                        </Text>
+                      </Th>
+                    ))}
                     <Th border="1px" borderColor="purple.300" textAlign="center" p={1} minW="60px">
                       <Text fontSize="9px" fontWeight="bold" color="purple.800">Toplam TL</Text>
                     </Th>
@@ -1371,14 +1105,14 @@ const ReportsPage = () => {
           {/* Payment Method Summary */}
           <Box>
             <Heading size="xs" mb={2} textAlign="center" color="blue.700" fontFamily="'Century Gothic', 'Futura', 'Trebuchet MS', Arial, sans-serif">
-              Ödeme Şekli Özeti
+              Ödeme Nedeni Özeti
             </Heading>
             <Box overflowX="hidden" bg="white" borderRadius="md" border="1px" borderColor="blue.200" w="100%">
               <Table variant="simple" size="xs" w="100%" style={{ fontSize: '10px' }}>
                 <Thead>
                   <Tr>
                     <Th border="1px" borderColor="blue.200" textAlign="left" p={1} bg="blue.600" color="white">
-                      <Text fontSize="9px" fontWeight="bold">Ödeme Şekli</Text>
+                      <Text fontSize="9px" fontWeight="bold">Ödeme Nedeni</Text>
                     </Th>
                     <Th border="1px" borderColor="blue.200" textAlign="center" p={1} bg="blue.600" color="white">
                       <Text fontSize="9px" fontWeight="bold">Toplam TL</Text>
@@ -1560,143 +1294,10 @@ const ReportsPage = () => {
             </Box>
           </Box>
 
-          {/* Project-based Weekly Summary */}
-          <Box>
-            <Heading size="xs" mb={2} textAlign="center" color="green.700" fontFamily="'Century Gothic', 'Futura', 'Trebuchet MS', Arial, sans-serif">
-              Proje bazlı Haftalık Toplam Özeti
-            </Heading>
-            <Box overflowX="hidden" bg="white" borderRadius="md" border="1px" borderColor="green.200" w="100%">
-              <Table variant="simple" size="xs" w="100%" style={{ fontSize: '10px' }}>
-                <Thead>
-                  <Tr>
-                    <Th border="1px" borderColor="green.200" textAlign="left" p={1} bg="green.600" color="white">
-                      <Text fontSize="9px" fontWeight="bold">Proje</Text>
-                    </Th>
-                    <Th border="1px" borderColor="green.200" textAlign="center" p={1} bg="green.600" color="white">
-                      <Text fontSize="9px" fontWeight="bold">Haftalık USD</Text>
-                    </Th>
-                  </Tr>
-                </Thead>
-                <Tbody>
-                  {(() => {
-                    // Combine weekly reports and check payments to get complete project totals
-                    const projectTotals: {[key: string]: number} = {};
-                    
-                    // Add weekly report data
-                    if (data.weekly_report) {
-                      data.weekly_report.forEach((row: any) => {
-                        const project = row.proje;
-                        if (!projectTotals[project]) projectTotals[project] = 0;
-                        projectTotals[project] += row.genel_toplam?.usd || 0;
-                      });
-                    }
-                    
-                    // Add check payment data
-                    if (data.check_payments) {
-                      data.check_payments.forEach((row: any) => {
-                        const project = row.proje;
-                        if (!projectTotals[project]) projectTotals[project] = 0;
-                        projectTotals[project] += row.genel_toplam?.usd || 0;
-                      });
-                    }
-                    
-                    return Object.entries(projectTotals).map(([project, total]) => (
-                      <Tr key={project} _hover={{ bg: "green.25" }}>
-                        <Td border="1px" borderColor="green.200" p={1}>
-                          <Text fontSize="10px">{project}</Text>
-                        </Td>
-                        <Td border="1px" borderColor="green.200" textAlign="center" p={1}>
-                          <Text fontSize="10px">
-                            ${total.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                          </Text>
-                        </Td>
-                      </Tr>
-                    ));
-                  })()}
-                  
-                  {(() => {
-                    // Calculate total from all projects
-                    let grandTotal = 0;
-                    if (data.weekly_report) {
-                      data.weekly_report.forEach((row: any) => {
-                        grandTotal += row.genel_toplam?.usd || 0;
-                      });
-                    }
-                    if (data.check_payments) {
-                      data.check_payments.forEach((row: any) => {
-                        grandTotal += row.genel_toplam?.usd || 0;
-                      });
-                    }
-                    
-                    return grandTotal > 0 ? (
-                      <Tr bg="green.50" _hover={{ bg: "green.100" }}>
-                        <Td border="1px" borderColor="green.200" p={1}>
-                          <Text fontSize="10px" fontWeight="bold">Haftalık Toplam</Text>
-                        </Td>
-                        <Td border="1px" borderColor="green.200" textAlign="center" p={1}>
-                          <Text fontSize="10px" fontWeight="bold">
-                            ${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                          </Text>
-                        </Td>
-                      </Tr>
-                    ) : null;
-                  })()}
-                </Tbody>
-              </Table>
-            </Box>
-          </Box>
-
-          {/* Project-based Monthly Summary */}
-          <Box>
-            <Heading size="xs" mb={2} textAlign="center" color="indigo.700" fontFamily="'Century Gothic', 'Futura', 'Trebuchet MS', Arial, sans-serif">
-              Proje bazlı Aylık Toplam Özeti
-            </Heading>
-            <Box overflowX="hidden" bg="white" borderRadius="md" border="1px" borderColor="indigo.200" w="100%">
-              <Table variant="simple" size="xs" w="100%" style={{ fontSize: '10px' }}>
-                <Thead>
-                  <Tr>
-                    <Th border="1px" borderColor="indigo.200" textAlign="left" p={1} bg="indigo.600" color="white">
-                      <Text fontSize="9px" fontWeight="bold">Proje</Text>
-                    </Th>
-                    <Th border="1px" borderColor="indigo.200" textAlign="center" p={1} bg="indigo.600" color="white">
-                      <Text fontSize="9px" fontWeight="bold">Aylık USD</Text>
-                    </Th>
-                  </Tr>
-                </Thead>
-                <Tbody>
-                  <Tr _hover={{ bg: "indigo.25" }}>
-                    <Td border="1px" borderColor="indigo.200" p={1}>
-                      <Text fontSize="10px">Model Kuyum Merkezi</Text>
-                    </Td>
-                    <Td border="1px" borderColor="indigo.200" textAlign="center" p={1}>
-                      <Text fontSize="10px">$1,397,722</Text>
-                    </Td>
-                  </Tr>
-                  <Tr _hover={{ bg: "indigo.25" }}>
-                    <Td border="1px" borderColor="indigo.200" p={1}>
-                      <Text fontSize="10px">Model Sanayi Merkezi</Text>
-                    </Td>
-                    <Td border="1px" borderColor="indigo.200" textAlign="center" p={1}>
-                      <Text fontSize="10px">$152,293</Text>
-                    </Td>
-                  </Tr>
-                  <Tr bg="indigo.50" _hover={{ bg: "indigo.100" }}>
-                    <Td border="1px" borderColor="indigo.200" p={1}>
-                      <Text fontSize="10px" fontWeight="bold">Toplam</Text>
-                    </Td>
-                    <Td border="1px" borderColor="indigo.200" textAlign="center" p={1}>
-                      <Text fontSize="10px" fontWeight="bold">$1,550,015</Text>
-                    </Td>
-                  </Tr>
-                </Tbody>
-              </Table>
-            </Box>
-          </Box>
-
           {/* Collection Details */}
           <Box>
             <Heading size="xs" mb={2} textAlign="center" color="purple.700" fontFamily="'Century Gothic', 'Futura', 'Trebuchet MS', Arial, sans-serif">
-              Lokasyon bazlı Tahsilat Detayları
+              Tahsilat Detayları
             </Heading>
             <Box overflowX="auto" bg="white" borderRadius="md" border="1px" borderColor="purple.200" w="100%">
               <Table variant="simple" size="xs" w="100%" style={{ fontSize: '10px' }}>

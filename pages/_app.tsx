@@ -3,7 +3,6 @@ import { AppProps } from 'next/app';
 import Head from 'next/head';
 import Layout from '../components/Layout';
 import { useRouter } from 'next/router';
-import { NotificationProvider } from '../contexts/NotificationContext';
 
 // Extend the theme to include custom colors, fonts, etc.
 const theme = extendTheme({
@@ -47,39 +46,33 @@ const theme = extendTheme({
 function MyApp({ Component, pageProps }: AppProps) {
   const router = useRouter();
   
-  // These pages handle their own layout, so don't wrap them
-  const pagesWithOwnLayout = ['/reports', '/monthly-summary'];
-  const shouldWrapWithLayout = !pagesWithOwnLayout.includes(router.pathname);
+  // Only pass sidebarProps for the reports page, since it has its own Layout
+  const shouldWrapWithLayout = router.pathname !== '/reports';
   
-  if (shouldWrapWithLayout) {
-    // Most pages use the standard Layout wrapper
+  if (!shouldWrapWithLayout) {
+    // Reports page handles its own layout with sidebarProps
     return (
       <ChakraProvider theme={theme}>
-        <NotificationProvider>
-          <Head>
-            <title>Innogy Tahsilat - Payment Reporting Automation</title>
-            <meta name="description" content="AI-powered payment reporting automation system for real estate companies" />
-            <link rel="icon" href="/favicon.ico" />
-          </Head>
-          <Layout>
-            <Component {...pageProps} />
-          </Layout>
-        </NotificationProvider>
-      </ChakraProvider>
-    );
-  }
-  
-  // These pages handle their own layout
-  return (
-    <ChakraProvider theme={theme}>
-      <NotificationProvider>
         <Head>
-          <title>Innogy Tahsilat - Payment Reporting Automation</title>
+          <title>Tahsilat Raporu - Payment Reporting Automation</title>
           <meta name="description" content="AI-powered payment reporting automation system for real estate companies" />
           <link rel="icon" href="/favicon.ico" />
         </Head>
         <Component {...pageProps} />
-      </NotificationProvider>
+      </ChakraProvider>
+    );
+  }
+  
+  return (
+    <ChakraProvider theme={theme}>
+      <Head>
+        <title>Tahsilat Raporu - Payment Reporting Automation</title>
+        <meta name="description" content="AI-powered payment reporting automation system for real estate companies" />
+        <link rel="icon" href="/favicon.ico" />
+      </Head>
+      <Layout>
+        <Component {...pageProps} />
+      </Layout>
     </ChakraProvider>
   );
 }

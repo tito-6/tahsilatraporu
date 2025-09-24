@@ -8,7 +8,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method === 'GET') {
     try {
       // Get database path
-      const dbPath = path.join(process.cwd(), 'tahsilat_data.db');
+      const dbPath = process.env.DB_PATH || path.join(process.cwd(), 'tahsilat_data.db');
       
       // Open SQLite database connection
       const db = await open({

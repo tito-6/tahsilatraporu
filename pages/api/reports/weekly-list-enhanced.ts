@@ -45,7 +45,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // Get date range of all payments
-    const dbPath = path.join(process.cwd(), 'tahsilat_data.db');
+    const dbPath = process.env.DB_PATH || path.join(process.cwd(), 'tahsilat_data.db');
     db = await open({
       filename: dbPath,
       driver: sqlite3.Database

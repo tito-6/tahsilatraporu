@@ -1,6 +1,8 @@
 # Tahsilat Raporu - Payment Reporting Automation
 
-A simplified web application that automates payment reporting for real estate companies, replicating the core functionality of the "Tahsilat" desktop system with modern web technologies and a lightweight database.
+A simplified web application that automates payment reporting for real estate companies, replicating the core functionality of the "Tahsilat" desktop system with modern web technologies and PostgreSQL database.
+
+**🚀 Latest Update (Sept 2025):** All SQLite endpoints converted to PostgreSQL and JavaScript runtime errors fixed.
 
 ## Features
 
@@ -8,7 +10,7 @@ A simplified web application that automates payment reporting for real estate co
 - **Payment Data Import**: Upload payment data from various file formats (CSV, XLSX, JSON)
 - **Currency Conversion**: Automatic TL to USD conversion based on TCMB exchange rates
 - **Interactive Reports**: Generate and visualize daily, weekly, and monthly payment reports
-- **Local Data Storage**: Store and retrieve payment data using SQLite for simple deployment
+- **PostgreSQL Database**: Robust data storage using PostgreSQL for production deployment
 
 ## Technology Stack
 

@@ -1,5 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { initializeDatabase, getDbConnection } from '../../../lib/utils/database';
+import path from 'path';
+import sqlite3 from 'sqlite3';
+import { open } from 'sqlite';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
@@ -13,14 +15,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET');
   
-  let client: any = null;
+  let db: any = null;
   
   try {
     // Call auto-generate endpoint if force parameter is provided
     if (req.query.force === 'true') {
       try {
-        const baseUrl = process.env.NETLIFY_URL 
-          ? `https://${process.env.NETLIFY_URL}` 
+        const baseUrl = process.env.VERCEL_URL 
+          ? `https://${process.env.VERCEL_URL}` 
           : (req.headers.origin || 'http://localhost:3000');
         
         console.log('Regenerating reports from:', `${baseUrl}/api/reports/auto-generate`);
@@ -43,15 +45,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // Get date range of all payments
-    await initializeDatabase();
-    client = await getDbConnection();
+    const dbPath = process.env.DB_PATH || path.join(process.cwd(), 'tahsilat_data.db');
+    db = await open({
+      filename: dbPath,
+      driver: sqlite3.Database
+    });
+
+    // Add timeout to the database connection
+    await db.run('PRAGMA busy_timeout = 5000');
     
     // First check if we have any payments
-    const paymentCountResult = await client.query('SELECT COUNT(*) as count FROM payments WHERE payment_date IS NOT NULL');
-    const paymentCount = paymentCountResult.rows[0];
+    const paymentCount = await db.get('SELECT COUNT(*) as count FROM payments WHERE payment_date IS NOT NULL AND payment_date != ""');
     
     if (!paymentCount || paymentCount.count === 0) {
-      client.release();
+      await db.close();
       return res.status(200).json({
         success: true,
         data: {
@@ -61,20 +68,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    const dateRangeResult = await client.query(`
+    const dateRange = await db.get(`
       SELECT 
         MIN(payment_date) as first_payment,
         MAX(payment_date) as last_payment
       FROM payments
-      WHERE payment_date IS NOT NULL
+      WHERE payment_date IS NOT NULL AND payment_date != ''
     `);
-
-    const dateRange = dateRangeResult.rows[0];
 
     console.log('Weekly-list dateRange:', dateRange);
 
     if (!dateRange || !dateRange.first_payment || !dateRange.last_payment) {
-      client.release();
+      await db.close();
       return res.status(200).json({
         success: true,
         data: {
@@ -84,9 +89,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    // Parse dates - PostgreSQL returns Date objects directly
-    const firstPaymentDate = new Date(dateRange.first_payment);
-    const lastPaymentDate = new Date(dateRange.last_payment);
+    // Parse dates using our Turkish date parsing helper
+    const firstPaymentDate = parseTurkishDate(dateRange.first_payment);
+    const lastPaymentDate = parseTurkishDate(dateRange.last_payment);
 
     console.log('Weekly-list parsing dates:', {
       first_raw: dateRange.first_payment,
@@ -101,7 +106,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Validate parsed dates
     if (isNaN(firstPaymentDate.getTime()) || isNaN(lastPaymentDate.getTime())) {
-      client.release();
+      await db.close();
       return res.status(200).json({
         success: true,
         data: {
@@ -151,10 +156,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // For performance, use a single query to get counts for all week ranges
     if (weekRanges.length > 0) {
-      const placeholders = weekRanges.map((_, index) => `($${index * 2 + 1}, $${index * 2 + 2})`).join(',');
+      const placeholders = weekRanges.map(() => '(?,?)').join(',');
       const params = weekRanges.flatMap(week => [week.week_start, week.week_end]);
       
-      // Build a query for PostgreSQL
+      // Build a query that converts payment dates to ISO format for comparison
       const query = `
         WITH ranges(start_date, end_date) AS (
           VALUES ${placeholders}
@@ -165,14 +170,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           COUNT(payments.id) as count
         FROM ranges
         LEFT JOIN payments ON 
-          payments.payment_date BETWEEN ranges.start_date::date AND ranges.end_date::date
+          date(
+            CASE 
+              WHEN payment_date LIKE '%/%/%' THEN 
+                substr(payment_date, 7, 4) || '-' || 
+                substr('0' || substr(payment_date, 4, 2), -2, 2) || '-' || 
+                substr('0' || substr(payment_date, 1, 2), -2, 2)
+              ELSE payment_date
+            END
+          ) BETWEEN date(ranges.start_date) AND date(ranges.end_date)
         GROUP BY ranges.start_date, ranges.end_date
       `;
       
-      const results = await client.query(query, params);
+      const results = await db.all(query, ...params);
       
       // Update the has_data flag for each week range
-      for (const result of results.rows) {
+      for (const result of results) {
         const weekRange = weekRanges.find(
           w => w.week_start === result.start_date && w.week_end === result.end_date
         );
@@ -182,7 +195,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
-    client.release();
+    await db.close();
+    db = null;
 
     res.status(200).json({
       success: true,
@@ -195,9 +209,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     console.error('Weekly reports list error:', error);
     
     // Close DB connection if still open
-    if (client) {
+    if (db) {
       try {
-        client.release();
+        await db.close();
       } catch (closeErr) {
         console.error('Error closing database connection:', closeErr);
       }

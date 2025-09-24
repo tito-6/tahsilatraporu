@@ -618,7 +618,7 @@ const PaymentsPage = () => {
                                 </Td>
                                 <Td>
                                   <Text fontWeight="semibold" color="green.600">
-                                    ${(payment.amount_usd || 0).toFixed(2)}
+                                    ${(Number(payment.amount_usd) || 0).toFixed(2)}
                                   </Text>
                                   {payment.currency_paid !== 'USD' && (
                                     <Text fontSize="xs" color="gray.500">

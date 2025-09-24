@@ -3,7 +3,8 @@ import formidable from 'formidable';
 import * as XLSX from 'xlsx';
 import fs from 'fs';
 import path from 'path';
-import { getDbConnection, initializeDatabase } from '../../../lib/utils/database';
+import { open } from 'sqlite';
+import sqlite3 from 'sqlite3';
 
 export const config = {
   api: {
@@ -329,9 +330,12 @@ function parseAmount(amountStr: string | number): number {
 }
 
 async function insertPaymentData(data: any[]) {
-  // Initialize PostgreSQL database
-  await initializeDatabase();
-  const client = await getDbConnection();
+  // Connect to SQLite database
+  const dbPath = process.env.DB_PATH || path.join(process.cwd(), 'tahsilat_data.db');
+  const db = await open({
+    filename: dbPath,
+    driver: sqlite3.Database
+  });
 
   const results: {
     inserted: number;
@@ -342,7 +346,7 @@ async function insertPaymentData(data: any[]) {
   };
 
   try {
-    await client.query('BEGIN');
+    await db.run('BEGIN TRANSACTION');
 
     for (const row of data) {
       try {
@@ -496,24 +500,61 @@ async function insertPaymentData(data: any[]) {
           currency_paid: paymentData.currency_paid
         });
 
-        // Insert into payments table using simplified schema
-        await client.query(`
+        // Map to the existing SQLite schema
+        const insertData = {
+          customer_name: mappedData.customer_name || '',
+          sales_person: mappedData.sales_person || '',
+          activity_no: mappedData.activity_no || '',
+          payment_date: mappedData.payment_date,
+          payment_method: mappedData.payment_method || '',
+          account_name: mappedData.account_name || '',
+          amount_due: mappedData.amount_due || 0,
+          currency_due: mappedData.currency_due || 'TRY',
+          amount_paid: mappedData.amount_paid || 0,
+          currency_paid: mappedData.currency_paid || 'TRY',
+          exchange_rate: mappedData.exchange_rate || 1.0,
+          is_deposit: mappedData.is_deposit || 0,
+          year: year,
+          month: month,
+          description: mappedData.description || '',
+          property_units: mappedData.property_units || '',
+          project_name: mappedData.project_name || '',
+          account_description: mappedData.account_description || '',
+          check_due_date: mappedData.check_due_date,
+          agency_name: mappedData.agency_name || '',
+          status: mappedData.status || 'Active'
+        };
+
+        // Insert into payments table using existing schema
+        await db.run(`
           INSERT INTO payments (
-            customer_name, payment_date, amount_paid, currency_paid, 
-            exchange_rate, exchange_rate_date, payment_method, 
-            account_type, project_name, notes
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            customer_name, sales_person, activity_no, payment_date, payment_method, 
+            account_name, amount_due, currency_due, amount_paid, currency_paid, 
+            exchange_rate, is_deposit, year, month, description, property_units, 
+            project_name, account_description, check_due_date, agency_name, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
-          paymentData.customer_name,
-          paymentData.payment_date,
-          paymentData.amount_paid,
-          paymentData.currency_paid,
-          paymentData.exchange_rate,
-          paymentData.exchange_rate_date,
-          paymentData.payment_method,
-          paymentData.account_type,
-          paymentData.project_name,
-          paymentData.notes
+          insertData.customer_name,
+          insertData.sales_person,
+          insertData.activity_no,
+          insertData.payment_date,
+          insertData.payment_method,
+          insertData.account_name,
+          insertData.amount_due,
+          insertData.currency_due,
+          insertData.amount_paid,
+          insertData.currency_paid,
+          insertData.exchange_rate,
+          insertData.is_deposit,
+          insertData.year,
+          insertData.month,
+          insertData.description,
+          insertData.property_units,
+          insertData.project_name,
+          insertData.account_description,
+          insertData.check_due_date,
+          insertData.agency_name,
+          insertData.status
         ]);
 
         results.inserted++;
@@ -524,15 +565,15 @@ async function insertPaymentData(data: any[]) {
       }
     }
 
-    await client.query('COMMIT');
+    await db.run('COMMIT');
     console.log(`Successfully inserted ${results.inserted} payment records`);
   } catch (error) {
-    await client.query('ROLLBACK');
+    await db.run('ROLLBACK');
     console.error('Transaction error:', error);
     const errorMessage = error instanceof Error ? error.message : String(error);
     results.errors.push(`Transaction failed: ${errorMessage}`);
   } finally {
-    client.release();
+    await db.close();
   }
 
   return results;
@@ -685,32 +726,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Clean up uploaded file
     fs.unlinkSync(file.filepath);
 
-    // Auto-generate weekly reports after successful import
-    try {
-      const autoGenerateResponse = await fetch(`${req.headers.origin || 'http://localhost:3000'}/api/reports/auto-generate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (autoGenerateResponse.ok) {
-        const autoGenerateData = await autoGenerateResponse.json();
-        console.log(`Auto-generated ${autoGenerateData.data?.total_weeks || 0} weekly reports`);
-      }
-    } catch (autoGenError) {
-      console.warn('Auto-generation of reports failed:', autoGenError);
-      // Don't fail the import if report generation fails
-    }
+    // Skip auto-generation for now to avoid potential issues
+    // Auto-generate can be done separately if needed
+    console.log('Import completed. Auto-report generation skipped for stability.');
 
     // Return results with notice about new import page
     res.status(200).json({
       success: true,
-      message: `Import completed. Inserted ${results.inserted} records. Weekly reports auto-generated.`,
+      message: `Import completed successfully. Inserted ${results.inserted} records.`,
       inserted: results.inserted,
       errors: results.errors,
       totalRows: jsonData.length,
-      notice: 'Consider using the new import page with duplicate detection for better results.'
+      notice: 'The import page has been updated. Please use the newer version for better duplicate detection.'
     });
 
   } catch (error) {

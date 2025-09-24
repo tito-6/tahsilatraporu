@@ -10,27 +10,6 @@ export const config = {
   },
 };
 
-// Helper function to format currency values exactly like UI (no symbol, comma-separated)
-function formatCurrency(value: number, showSymbol: boolean = false): string {
-  if (!value || isNaN(value)) return showSymbol ? '$0' : '0';
-  const formatted = value.toLocaleString('en-US', { 
-    minimumFractionDigits: 0, 
-    maximumFractionDigits: 0 
-  });
-  return showSymbol ? `$${formatted}` : formatted;
-}
-
-// Helper function to translate payment methods to Turkish
-function translatePaymentMethod(method: string): string {
-  const translations: Record<string, string> = {
-    'Bank Transfer': 'Banka Havalesi',
-    'Cash': 'Nakit',
-    'Check': 'Çek',
-    'Credit Card': 'Kredi Kartı'
-  };
-  return translations[method] || method;
-}
-
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -136,14 +115,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             row.sira_no,
             row.musteri_adi,
             row.proje,
-            formatCurrency(row.pazartesi?.usd || 0, false),
-            formatCurrency(row.sali?.usd || 0, false),
-            formatCurrency(row.carsamba?.usd || 0, false),
-            formatCurrency(row.persembe?.usd || 0, false),
-            formatCurrency(row.cuma?.usd || 0, false),
-            formatCurrency(row.cumartesi?.usd || 0, false),
-            formatCurrency(row.pazar?.usd || 0, false),
-            formatCurrency(row.genel_toplam?.usd || 0, false)
+            `${row.pazartesi?.tl || 0} TL / $${row.pazartesi?.usd || 0}`,
+            `${row.sali?.tl || 0} TL / $${row.sali?.usd || 0}`,
+            `${row.carsamba?.tl || 0} TL / $${row.carsamba?.usd || 0}`,
+            `${row.persembe?.tl || 0} TL / $${row.persembe?.usd || 0}`,
+            `${row.cuma?.tl || 0} TL / $${row.cuma?.usd || 0}`,
+            `${row.cumartesi?.tl || 0} TL / $${row.cumartesi?.usd || 0}`,
+            `${row.pazar?.tl || 0} TL / $${row.pazar?.usd || 0}`,
+            `${row.genel_toplam?.tl || 0} TL / $${row.genel_toplam?.usd || 0}`
           ]);
           currentRow++;
         });
@@ -156,14 +135,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           'TOPLAM',
           '',
           '',
-          formatCurrency(totals.pazartesi?.usd || 0, false),
-          formatCurrency(totals.sali?.usd || 0, false),
-          formatCurrency(totals.carsamba?.usd || 0, false),
-          formatCurrency(totals.persembe?.usd || 0, false),
-          formatCurrency(totals.cuma?.usd || 0, false),
-          formatCurrency(totals.cumartesi?.usd || 0, false),
-          formatCurrency(totals.pazar?.usd || 0, false),
-          formatCurrency(totals.genel_toplam?.usd || 0, false)
+          `${totals.pazartesi?.tl || 0} TL / $${totals.pazartesi?.usd || 0}`,
+          `${totals.sali?.tl || 0} TL / $${totals.sali?.usd || 0}`,
+          `${totals.carsamba?.tl || 0} TL / $${totals.carsamba?.usd || 0}`,
+          `${totals.persembe?.tl || 0} TL / $${totals.persembe?.usd || 0}`,
+          `${totals.cuma?.tl || 0} TL / $${totals.cuma?.usd || 0}`,
+          `${totals.cumartesi?.tl || 0} TL / $${totals.cumartesi?.usd || 0}`,
+          `${totals.pazar?.tl || 0} TL / $${totals.pazar?.usd || 0}`,
+          `${totals.genel_toplam?.tl || 0} TL / $${totals.genel_toplam?.usd || 0}`
         ]);
         currentRow++;
       }
@@ -185,14 +164,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             row.sira_no,
             row.musteri_adi,
             row.proje,
-            formatCurrency(row.pazartesi?.usd || 0, false),
-            formatCurrency(row.sali?.usd || 0, false),
-            formatCurrency(row.carsamba?.usd || 0, false),
-            formatCurrency(row.persembe?.usd || 0, false),
-            formatCurrency(row.cuma?.usd || 0, false),
-            formatCurrency(row.cumartesi?.usd || 0, false),
-            formatCurrency(row.pazar?.usd || 0, false),
-            formatCurrency(row.genel_toplam?.usd || 0, false)
+            `${row.pazartesi?.tl || 0} TL / $${row.pazartesi?.usd || 0}`,
+            `${row.sali?.tl || 0} TL / $${row.sali?.usd || 0}`,
+            `${row.carsamba?.tl || 0} TL / $${row.carsamba?.usd || 0}`,
+            `${row.persembe?.tl || 0} TL / $${row.persembe?.usd || 0}`,
+            `${row.cuma?.tl || 0} TL / $${row.cuma?.usd || 0}`,
+            `${row.cumartesi?.tl || 0} TL / $${row.cumartesi?.usd || 0}`,
+            `${row.pazar?.tl || 0} TL / $${row.pazar?.usd || 0}`,
+            `${row.genel_toplam?.tl || 0} TL / $${row.genel_toplam?.usd || 0}`
           ]);
           currentRow++;
         });
@@ -204,14 +183,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             'TOPLAM',
             '',
             '',
-            formatCurrency(checkTotals.pazartesi?.usd || 0, false),
-            formatCurrency(checkTotals.sali?.usd || 0, false),
-            formatCurrency(checkTotals.carsamba?.usd || 0, false),
-            formatCurrency(checkTotals.persembe?.usd || 0, false),
-            formatCurrency(checkTotals.cuma?.usd || 0, false),
-            formatCurrency(checkTotals.cumartesi?.usd || 0, false),
-            formatCurrency(checkTotals.pazar?.usd || 0, false),
-            formatCurrency(checkTotals.genel_toplam?.usd || 0, false)
+            `${checkTotals.pazartesi?.tl || 0} TL / $${checkTotals.pazartesi?.usd || 0}`,
+            `${checkTotals.sali?.tl || 0} TL / $${checkTotals.sali?.usd || 0}`,
+            `${checkTotals.carsamba?.tl || 0} TL / $${checkTotals.carsamba?.usd || 0}`,
+            `${checkTotals.persembe?.tl || 0} TL / $${checkTotals.persembe?.usd || 0}`,
+            `${checkTotals.cuma?.tl || 0} TL / $${checkTotals.cuma?.usd || 0}`,
+            `${checkTotals.cumartesi?.tl || 0} TL / $${checkTotals.cumartesi?.usd || 0}`,
+            `${checkTotals.pazar?.tl || 0} TL / $${checkTotals.pazar?.usd || 0}`,
+            `${checkTotals.genel_toplam?.tl || 0} TL / $${checkTotals.genel_toplam?.usd || 0}`
           ]);
           currentRow++;
         }
@@ -231,7 +210,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       wsData.push(['Ödeme Şekli', 'Adet', '', '', '', '', '', '', '', '', '']);
       if (reportData.data.payment_methods) {
         Object.entries(reportData.data.payment_methods).forEach(([method, count]) => {
-          wsData.push([translatePaymentMethod(method), count, '', '', '', '', '', '', '', '', '']);
+          wsData.push([method, count, '', '', '', '', '', '', '', '', '']);
           currentRow++;
         });
       }
@@ -241,18 +220,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Weekly Summary
       wsData.push(['Haftalık Toplam Özeti', '', '', '', '', '', '', '', '', '', '']);
       wsData.push(['Dönem', 'USD', '', '', '', '', '', '', '', '', '']);
-      wsData.push(['HAFTALIK MKM', formatCurrency(reportData.data.summary_tables?.periodic_summary?.weekly?.['HAFTALIK MKM'] || 0, false), '', '', '', '', '', '', '', '', '']);
-      wsData.push(['HAFTALIK MSM', formatCurrency(reportData.data.summary_tables?.periodic_summary?.weekly?.['HAFTALIK MSM'] || 0, false), '', '', '', '', '', '', '', '', '']);
-      wsData.push(['TOPLAM', formatCurrency(reportData.data.summary_tables?.periodic_summary?.weekly?.['TOPLAM'] || 0, false), '', '', '', '', '', '', '', '', '']);
+      wsData.push(['HAFTALIK MKM', '$' + (reportData.data.summary_tables?.periodic_summary?.weekly?.['HAFTALIK MKM'] || 0), '', '', '', '', '', '', '', '', '']);
+      wsData.push(['HAFTALIK MSM', '$' + (reportData.data.summary_tables?.periodic_summary?.weekly?.['HAFTALIK MSM'] || 0), '', '', '', '', '', '', '', '', '']);
+      wsData.push(['TOPLAM', '$' + (reportData.data.summary_tables?.periodic_summary?.weekly?.['TOPLAM'] || 0), '', '', '', '', '', '', '', '', '']);
       wsData.push([]);
       currentRow += 6;
       
       // Monthly Summary
       wsData.push(['Aylık Toplam Özeti', '', '', '', '', '', '', '', '', '', '']);
       wsData.push(['Dönem', 'USD', '', '', '', '', '', '', '', '', '']);
-      wsData.push(['AYLIK MKM', formatCurrency(reportData.data.summary_tables?.collection_details?.['TOPLAM']?.mkm || 0, false), '', '', '', '', '', '', '', '', '']);
-      wsData.push(['AYLIK MSM', formatCurrency(reportData.data.summary_tables?.collection_details?.['TOPLAM']?.msm || 0, false), '', '', '', '', '', '', '', '', '']);
-      wsData.push(['TOPLAM', formatCurrency((reportData.data.summary_tables?.collection_details?.['TOPLAM']?.mkm || 0) + (reportData.data.summary_tables?.collection_details?.['TOPLAM']?.msm || 0), false), '', '', '', '', '', '', '', '', '']);
+      wsData.push(['AYLIK MKM', '$' + (reportData.data.summary_tables?.collection_details?.['TOPLAM']?.mkm || 0), '', '', '', '', '', '', '', '', '']);
+      wsData.push(['AYLIK MSM', '$' + (reportData.data.summary_tables?.collection_details?.['TOPLAM']?.msm || 0), '', '', '', '', '', '', '', '', '']);
+      wsData.push(['TOPLAM', '$' + ((reportData.data.summary_tables?.collection_details?.['TOPLAM']?.mkm || 0) + (reportData.data.summary_tables?.collection_details?.['TOPLAM']?.msm || 0)), '', '', '', '', '', '', '', '', '']);
       wsData.push([]);
       currentRow += 6;
       
@@ -263,9 +242,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const details = reportData.data.summary_tables?.collection_details?.[category];
         wsData.push([
           category,
-          formatCurrency(details?.mkm || 0, false),
-          formatCurrency(details?.msm || 0, false),
-          formatCurrency((details?.mkm || 0) + (details?.msm || 0), false),
+          '$' + (details?.mkm || 0),
+          '$' + (details?.msm || 0),
+          '$' + ((details?.mkm || 0) + (details?.msm || 0)),
           '', '', '', '', '', '', ''
         ]);
         currentRow++;
@@ -284,8 +263,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const amount = reportData.data.monthly_daily_totals?.daily_totals?.[dateKey] || 0;
         
         wsData.push([
-          `${day} Eylül`,
-          amount > 0 ? formatCurrency(amount, false) : '-',
+          `${day} eylül`,
+          amount > 0 ? `$${amount}` : '-',
           '', '', '', '', '', '', '', '', ''
         ]);
         currentRow++;
@@ -294,32 +273,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Add total row
       wsData.push([
         'TOPLAM',
-        formatCurrency((reportData.data.summary_tables?.collection_details?.['TOPLAM']?.mkm || 0) + (reportData.data.summary_tables?.collection_details?.['TOPLAM']?.msm || 0), false),
+        '$' + ((reportData.data.summary_tables?.collection_details?.['TOPLAM']?.mkm || 0) + (reportData.data.summary_tables?.collection_details?.['TOPLAM']?.msm || 0)),
         '', '', '', '', '', '', '', '', ''
       ]);
       
       // Create the worksheet
       const ws = XLSX.utils.aoa_to_sheet(wsData);
       
-      // Apply comprehensive styling with borders - matching UI exactly
+      // Apply comprehensive styling with borders
       const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
       
-      // Define border styles to match UI (gray.300 = #D1D5DB)
-      const standardBorder = {
-        top: { style: 'thin', color: { rgb: 'D1D5DB' } },
-        bottom: { style: 'thin', color: { rgb: 'D1D5DB' } },
-        left: { style: 'thin', color: { rgb: 'D1D5DB' } },
-        right: { style: 'thin', color: { rgb: 'D1D5DB' } }
+      // Define border styles
+      const thinBorder = {
+        top: { style: 'thin', color: { rgb: '000000' } },
+        bottom: { style: 'thin', color: { rgb: '000000' } },
+        left: { style: 'thin', color: { rgb: '000000' } },
+        right: { style: 'thin', color: { rgb: '000000' } }
       };
       
       const thickBorder = {
-        top: { style: 'medium', color: { rgb: '4A5568' } },
-        bottom: { style: 'medium', color: { rgb: '4A5568' } },
-        left: { style: 'medium', color: { rgb: '4A5568' } },
-        right: { style: 'medium', color: { rgb: '4A5568' } }
+        top: { style: 'thick', color: { rgb: '000000' } },
+        bottom: { style: 'thick', color: { rgb: '000000' } },
+        left: { style: 'thick', color: { rgb: '000000' } },
+        right: { style: 'thick', color: { rgb: '000000' } }
       };
       
-      // Apply styling to all cells with borders like in UI
+      // Apply styling to all cells
       for (let row = range.s.r; row <= range.e.r; row++) {
         for (let col = range.s.c; col <= range.e.c; col++) {
           const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
@@ -334,42 +313,39 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             ws[cellAddress].s = {};
           }
           
-          // Apply standard borders to ALL cells (matching UI)
-          ws[cellAddress].s.border = standardBorder;
+          // Apply borders to all cells
+          ws[cellAddress].s.border = thinBorder;
           
-          // Base font matching UI
+          // Base font
           ws[cellAddress].s.font = {
             name: 'Century Gothic',
-            sz: 10,
-            color: { rgb: '1A202C' }
+            sz: 10
           };
           
-          // Title rows (0-2) - Main header - matching UI header style
+          // Title rows (0-2) - Main header
           if (row <= 2) {
             ws[cellAddress].s.font = {
               name: 'Century Gothic',
               sz: 14,
-              bold: true,
-              color: { rgb: '1A365D' }
+              bold: true
             };
             ws[cellAddress].s.alignment = {
               horizontal: 'center',
-              vertical: 'center',
-              wrapText: true
+              vertical: 'center'
             };
             ws[cellAddress].s.fill = {
               patternType: 'solid',
-              fgColor: { rgb: 'EBF8FF' }
+              fgColor: { rgb: 'D6EAF8' }
             };
             ws[cellAddress].s.border = thickBorder;
           }
           
-          // Date subheader row - smaller text, centered
-          else if (wsData[row] && wsData[row][col] && wsData[row][col].toString().includes('.')) {
+          // Data table headers
+          if (wsData[row] && wsData[row][0] && wsData[row][0].toString().includes('SIRA NO')) {
             ws[cellAddress].s.font = {
               name: 'Century Gothic',
-              sz: 9,
-              color: { rgb: '4A5568' }
+              sz: 11,
+              bold: true
             };
             ws[cellAddress].s.alignment = {
               horizontal: 'center',
@@ -377,54 +353,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             };
             ws[cellAddress].s.fill = {
               patternType: 'solid',
-              fgColor: { rgb: 'F7FAFC' }
-            };
-          }
-          
-          // Main data table headers (SIRA NO, MÜŞTERİ ADI, etc.)
-          else if (wsData[row] && wsData[row][0] && wsData[row][0].toString().includes('SIRA NO')) {
-            ws[cellAddress].s.font = {
-              name: 'Century Gothic',
-              sz: 10,
-              bold: true,
-              color: { rgb: 'FFFFFF' }
-            };
-            ws[cellAddress].s.alignment = {
-              horizontal: col <= 2 ? (col === 0 ? 'center' : 'left') : 'center',
-              vertical: 'center'
-            };
-            ws[cellAddress].s.fill = {
-              patternType: 'solid',
-              fgColor: { rgb: '4A5568' }
-            };
-            ws[cellAddress].s.border = thickBorder;
-          }
-          
-          // Section headers (HAFTALIK GENEL TAHSİLATLAR, ÖZET TABLOLAR, etc.)
-          else if (wsData[row] && wsData[row][0] && 
-              (wsData[row][0].toString().includes('HAFTALIK GENEL') ||
-               wsData[row][0].toString().includes('ÖZET TABLOLAR') ||
-               wsData[row][0].toString().includes('Özeti') ||
-               wsData[row][0].toString().includes('Detayları'))) {
-            ws[cellAddress].s.font = {
-              name: 'Century Gothic',
-              sz: 12,
-              bold: true,
-              color: { rgb: '2D3748' }
-            };
-            ws[cellAddress].s.alignment = {
-              horizontal: 'center',
-              vertical: 'center'
-            };
-            ws[cellAddress].s.fill = {
-              patternType: 'solid',
-              fgColor: { rgb: 'FED7D7' }
+              fgColor: { rgb: 'AED6F1' }
             };
             ws[cellAddress].s.border = thickBorder;
           }
           
           // Summary table headers (smaller headers within sections)
-          else if (wsData[row] && wsData[row][0] && 
+          if (wsData[row] && wsData[row][0] && 
               (wsData[row][0].toString().includes('Dönem') ||
                wsData[row][0].toString().includes('Kategori') ||
                wsData[row][0].toString().includes('Gün') ||
@@ -432,8 +367,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             ws[cellAddress].s.font = {
               name: 'Century Gothic',
               sz: 10,
-              bold: true,
-              color: { rgb: '2D3748' }
+              bold: true
             };
             ws[cellAddress].s.alignment = {
               horizontal: 'center',
@@ -441,59 +375,53 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             };
             ws[cellAddress].s.fill = {
               patternType: 'solid',
-              fgColor: { rgb: 'E6FFFA' }
+              fgColor: { rgb: 'E8F4FD' }
             };
             ws[cellAddress].s.border = thickBorder;
           }
           
-          // Total rows - matching UI total styling with bold font
-          else if (wsData[row] && wsData[row][0] && wsData[row][0].toString() === 'TOPLAM') {
+          // Section titles (main section headers)
+          if (wsData[row] && wsData[row][0] && 
+              (wsData[row][0].toString().includes('HAFTALIK') || 
+               wsData[row][0].toString().includes('ÖZET') ||
+               wsData[row][0].toString().includes('Özeti') ||
+               wsData[row][0].toString().includes('Detayları'))) {
+            ws[cellAddress].s.font = {
+              name: 'Century Gothic',
+              sz: 12,
+              bold: true
+            };
+            ws[cellAddress].s.alignment = {
+              horizontal: 'center',
+              vertical: 'center'
+            };
+            ws[cellAddress].s.fill = {
+              patternType: 'solid',
+              fgColor: { rgb: 'F8C471' }
+            };
+            ws[cellAddress].s.border = thickBorder;
+          }
+          
+          // Total rows
+          if (wsData[row] && wsData[row][0] && wsData[row][0].toString() === 'TOPLAM') {
             ws[cellAddress].s.font = {
               name: 'Century Gothic',
               sz: 11,
-              bold: true,
-              color: { rgb: '2D3748' }
-            };
-            ws[cellAddress].s.alignment = {
-              horizontal: col <= 2 ? (col === 0 ? 'center' : 'left') : 'center',
-              vertical: 'center'
+              bold: true
             };
             ws[cellAddress].s.fill = {
               patternType: 'solid',
-              fgColor: { rgb: 'FFF5F5' }
+              fgColor: { rgb: 'F9E79F' }
             };
             ws[cellAddress].s.border = thickBorder;
           }
           
-          // Data rows - matching UI data cell formatting
-          else if (wsData[row] && wsData[row][0] && 
-                   typeof wsData[row][0] === 'number' && wsData[row][0] > 0) {
-            // This is a data row (has a sequence number)
+          // Date subheader styling (if any date headers exist)
+          if (wsData[row] && wsData[row][col] && wsData[row][col].toString().includes('.09.')) {
             ws[cellAddress].s.font = {
               name: 'Century Gothic',
-              sz: 10,
-              color: { rgb: '1A202C' }
-            };
-            ws[cellAddress].s.alignment = {
-              horizontal: col <= 2 ? (col === 0 ? 'center' : 'left') : 'center',
-              vertical: 'center'
-            };
-            // Alternating row colors for better readability
-            const isEvenRow = (row % 2 === 0);
-            ws[cellAddress].s.fill = {
-              patternType: 'solid',
-              fgColor: { rgb: isEvenRow ? 'FFFFFF' : 'F7FAFC' }
-            };
-          }
-          
-          // Currency values formatting - center align numbers without special formatting
-          else if (wsData[row] && wsData[row][col] && 
-                   typeof wsData[row][col] === 'string' && 
-                   (wsData[row][col].toString().includes(',') || !isNaN(parseFloat(wsData[row][col])))) {
-            ws[cellAddress].s.font = {
-              name: 'Century Gothic',
-              sz: 10,
-              color: { rgb: '1A202C' }
+              sz: 9,
+              color: { rgb: '1F4E79' }
             };
             ws[cellAddress].s.alignment = {
               horizontal: 'center',
@@ -501,42 +429,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             };
           }
           
-          // Empty cells styling
-          else if (!wsData[row] || !wsData[row][col] || wsData[row][col] === '') {
-            ws[cellAddress].s.fill = {
-              patternType: 'solid',
-              fgColor: { rgb: 'FFFFFF' }
-            };
-          }
-          
-          // Default data cell formatting
-          else {
-            ws[cellAddress].s.font = {
-              name: 'Century Gothic',
-              sz: 10,
-              color: { rgb: '1A202C' }
-            };
-            ws[cellAddress].s.alignment = {
-              horizontal: col <= 2 ? (col === 0 ? 'center' : 'left') : 'center',
-              vertical: 'center'
-            };
+          // Center align numeric columns
+          if (col >= 3 && col <= 10) { // Day columns and total column
+            if (!ws[cellAddress].s.alignment) {
+              ws[cellAddress].s.alignment = {};
+            }
+            ws[cellAddress].s.alignment.horizontal = 'center';
           }
         }
       }
       
-      // Set column widths to match UI table proportions exactly
+      // Set column widths for better readability
       const colWidths = [
-        {wch: 8},   // SIRA NO - narrow like UI (minW="30px")
-        {wch: 40},  // CUSTOMER NAME - wide like UI (minW="150px") 
-        {wch: 25},  // PROJECT - medium like UI (minW="100px")
-        {wch: 15},  // PZT - day columns like UI (minW="70px")
-        {wch: 15},  // SAL
-        {wch: 15},  // ÇAR
-        {wch: 15},  // PER
-        {wch: 15},  // CUM
-        {wch: 15},  // CTS
-        {wch: 15},  // PAZ
-        {wch: 18}   // GENEL TOPLAM - slightly wider for totals
+        {wch: 10},  // SIRA NO
+        {wch: 35},  // CUSTOMER NAME
+        {wch: 25},  // PROJECT
+        {wch: 18},  // PZT
+        {wch: 18},  // SAL
+        {wch: 18},  // ÇAR
+        {wch: 18},  // PER
+        {wch: 18},  // CUM
+        {wch: 18},  // CTS
+        {wch: 18},  // PAZ
+        {wch: 25}   // TOPLAM
       ];
       ws['!cols'] = colWidths;
       
@@ -615,21 +530,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Add data rows
       if (reportData.data.weekly_report) {
         reportData.data.weekly_report.forEach((row: any) => {
-          // USD row only (simplified format) - no $ symbol like UI
+          // TL row
           csvContent += `${row.sira_no},${row.musteri_adi},${row.proje},`;
-          csvContent += `${formatCurrency(row.pazartesi?.usd || 0, false)},${formatCurrency(row.sali?.usd || 0, false)},${formatCurrency(row.carsamba?.usd || 0, false)},`;
-          csvContent += `${formatCurrency(row.persembe?.usd || 0, false)},${formatCurrency(row.cuma?.usd || 0, false)},${formatCurrency(row.cumartesi?.usd || 0, false)},`;
-          csvContent += `${formatCurrency(row.pazar?.usd || 0, false)},${formatCurrency(row.genel_toplam?.usd || 0, false)}\n`;
+          csvContent += `${row.pazartesi?.tl || 0},${row.sali?.tl || 0},${row.carsamba?.tl || 0},`;
+          csvContent += `${row.persembe?.tl || 0},${row.cuma?.tl || 0},${row.cumartesi?.tl || 0},`;
+          csvContent += `${row.pazar?.tl || 0},${row.genel_toplam?.tl || 0}\n`;
+          
+          // USD row
+          csvContent += `,,,"$${row.pazartesi?.usd || 0}","$${row.sali?.usd || 0}","$${row.carsamba?.usd || 0}",`;
+          csvContent += `"$${row.persembe?.usd || 0}","$${row.cuma?.usd || 0}","$${row.cumartesi?.usd || 0}",`;
+          csvContent += `"$${row.pazar?.usd || 0}","$${row.genel_toplam?.usd || 0}"\n`;
         });
       }
       
       // Add totals row
       if (reportData.data.week_totals) {
         const totals = reportData.data.week_totals;
-        csvContent += `TOPLAM,,,${formatCurrency(totals.pazartesi?.usd || 0, false)},${formatCurrency(totals.sali?.usd || 0, false)},`;
-        csvContent += `${formatCurrency(totals.carsamba?.usd || 0, false)},${formatCurrency(totals.persembe?.usd || 0, false)},`;
-        csvContent += `${formatCurrency(totals.cuma?.usd || 0, false)},${formatCurrency(totals.cumartesi?.usd || 0, false)},`;
-        csvContent += `${formatCurrency(totals.pazar?.usd || 0, false)},${formatCurrency(totals.genel_toplam?.usd || 0, false)}\n`;
+        csvContent += `TOPLAM,,,${totals.pazartesi?.tl || 0},${totals.sali?.tl || 0},`;
+        csvContent += `${totals.carsamba?.tl || 0},${totals.persembe?.tl || 0},`;
+        csvContent += `${totals.cuma?.tl || 0},${totals.cumartesi?.tl || 0},`;
+        csvContent += `${totals.pazar?.tl || 0},${totals.genel_toplam?.tl || 0}\n`;
+        
+        csvContent += `,,,"$${totals.pazartesi?.usd || 0}","$${totals.sali?.usd || 0}",`;
+        csvContent += `"$${totals.carsamba?.usd || 0}","$${totals.persembe?.usd || 0}",`;
+        csvContent += `"$${totals.cuma?.usd || 0}","$${totals.cumartesi?.usd || 0}",`;
+        csvContent += `"$${totals.pazar?.usd || 0}","$${totals.genel_toplam?.usd || 0}"\n`;
       }
       
       // Set headers for file download

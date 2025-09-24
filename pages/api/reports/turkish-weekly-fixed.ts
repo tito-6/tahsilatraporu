@@ -66,7 +66,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     // Open database connection
-    const dbPath = path.join(process.cwd(), 'tahsilat_data.db');
+    const dbPath = process.env.DB_PATH || path.join(process.cwd(), 'tahsilat_data.db');
     db = await open({
       filename: dbPath,
       driver: sqlite3.Database

@@ -113,7 +113,7 @@ function parseDate(dateValue: any): string | null {
 }
 
 async function insertPaymentData(data: any[]) {
-  const dbPath = path.join(process.cwd(), 'tahsilat_data.db');
+  const dbPath = process.env.DB_PATH || path.join(process.cwd(), 'tahsilat_data.db');
   const db = await open({
     filename: dbPath,
     driver: sqlite3.Database

@@ -5,7 +5,7 @@ import fs from 'fs';
 
 // Database path helper
 function getDatabasePath() {
-  return path.join(process.cwd(), 'tahsilat_data.db');
+  return process.env.DB_PATH || path.join(process.cwd(), 'tahsilat_data.db');
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

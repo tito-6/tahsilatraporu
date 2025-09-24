@@ -39,8 +39,9 @@ const NavItem: React.FC<NavItemProps> = ({ icon, label, href }) => {
   const hoverBg = useColorModeValue('gray.100', 'gray.700');
 
   return (
-    <Link href={href}>
+    <Link href={href} legacyBehavior>
       <Box
+        as="a"
         display="block"
         w="full"
         py={3}
@@ -83,8 +84,6 @@ const Sidebar: React.FC<SidebarProps> = ({
   const borderColor = useColorModeValue('gray.200', 'gray.700');
 
   const isReportsPage = router.pathname === '/reports';
-  const isMonthlySummaryPage = router.pathname === '/monthly-summary';
-  const showReportControls = isReportsPage || isMonthlySummaryPage;
 
   return (
     <Box
@@ -106,10 +105,10 @@ const Sidebar: React.FC<SidebarProps> = ({
       
       <VStack spacing={1} align="stretch" px={3}>
         <NavItem icon={FiHome} label="Dashboard" href="/" />
-        <NavItem icon={FiUpload} label="Import Data" href="/import" />
+        <NavItem icon={FiUpload} label="Import Data" href="/import-new" />
         <NavItem icon={FiDatabase} label="Payment Data" href="/payments" />
-        <NavItem icon={FiBarChart2} label="Weekly Reports" href="/reports" />
-        <NavItem icon={FiCalendar} label="Monthly Summary" href="/monthly-summary" />
+        <NavItem icon={FiBarChart2} label="Reports" href="/reports" />
+        <NavItem icon={FiCalendar} label="Monthly Reports" href="/monthly-reports" />
         <Divider my={4} />
         <NavItem icon={FiSettings} label="Settings" href="/settings" />
         
