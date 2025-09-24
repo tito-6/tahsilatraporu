@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Flex,
@@ -17,12 +17,20 @@ import { FiBell, FiSettings, FiLogOut } from 'react-icons/fi';
 import { useRouter } from 'next/router';
 
 const Header: React.FC = () => {
+  const [isClient, setIsClient] = useState(false);
   const router = useRouter();
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+  
   const bgColor = useColorModeValue('white', 'gray.800');
   const borderColor = useColorModeValue('gray.200', 'gray.700');
   
   // Get the current page title based on the route
   const getPageTitle = () => {
+    if (!isClient) return 'Tahsilat Raporu';
+    
     switch(router.pathname) {
       case '/':
         return 'Dashboard';

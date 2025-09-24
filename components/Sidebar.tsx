@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, VStack, Icon, Tooltip, Flex, Text, Divider, useColorModeValue, Select, Button, HStack, Badge } from '@chakra-ui/react';
 import { FiHome, FiUpload, FiDatabase, FiBarChart2, FiSettings, FiRefreshCw, FiCalendar } from 'react-icons/fi';
 import Link from 'next/link';
@@ -32,8 +32,14 @@ const MONTHS = [
 ];
 
 const NavItem: React.FC<NavItemProps> = ({ icon, label, href }) => {
+  const [isClient, setIsClient] = useState(false);
   const router = useRouter();
-  const isActive = router.pathname === href;
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+  
+  const isActive = isClient ? router.pathname === href : false;
   const activeBg = useColorModeValue('brand.50', 'brand.900');
   const activeColor = useColorModeValue('brand.500', 'brand.200');
   const hoverBg = useColorModeValue('gray.100', 'gray.700');
@@ -79,11 +85,17 @@ const Sidebar: React.FC<SidebarProps> = ({
   onRefreshReports,
   isLoadingReportList
 }) => {
+  const [isClient, setIsClient] = useState(false);
   const router = useRouter();
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+  
   const bgColor = useColorModeValue('white', 'gray.800');
   const borderColor = useColorModeValue('gray.200', 'gray.700');
 
-  const isReportsPage = router.pathname === '/reports';
+  const isReportsPage = isClient ? router.pathname === '/reports' : false;
 
   return (
     <Box

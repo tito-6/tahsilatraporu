@@ -55,8 +55,13 @@ const Dashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [dailyReport, setDailyReport] = useState<DailyReportData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isClient, setIsClient] = useState(false);
   const toast = useToast();
   const router = useRouter();
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   // Get current date and 7 days ago for default report period
   const today = new Date();
